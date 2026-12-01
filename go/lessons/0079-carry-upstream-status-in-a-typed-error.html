@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0079 — Carry Upstream Status in a Typed Error</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--text:#eeeff7;--muted:#b7bfd1;--accent:#6ee7d9;--line:#3a445b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}h1,h2,h3{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.3rem);margin:.5rem 0 1rem;max-width:19ch}h2{margin-top:2rem}.eyebrow{letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-size:.84rem;font-weight:700}.lede,footer{color:var(--muted)}.card,fieldset,pre{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{overflow:auto;font-size:.86rem;line-height:1.5;margin:0}fieldset{margin:1rem 0;min-width:0}legend{font-weight:700}button{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:.5rem;font:inherit;text-align:left;padding:.6rem .8rem;margin:.25rem;cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.5rem .25rem 0}.right{color:var(--accent)}.wrong{color:#ffb5a4}footer{margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--text:#111;--muted:#333;--accent:#075b54;--line:#aaa}pre{white-space:pre-wrap}fieldset,pre{break-inside:avoid}.wrong{color:#870e00}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="../reference/GLOSSARY.html#status-error">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0079 · 7 minutes</p><h1>Carry Upstream Status in a Typed Error</h1><p class="lede">Make your profile lookup’s retry decision from a status field, not by reading an error message.</p></header>
+<p class="card"><strong>Today’s win:</strong> turn a received non-200 profile response into a typed error, close its body, and recover the status after wrapping. Keep the existing one-retry limit and public JSON contract unchanged.</p>
+<h2>1. Translate the response at the adapter</h2>
+<p><a href="https://pkg.go.dev/net/http#Client.Do"><code>Client.Do</code></a> can return <code>err == nil</code> for a 503 or 501: the HTTP exchange succeeded, but the profile read did not. The adapter expects 200. Immediately after <code>Do</code> succeeds, defer closing the body so both the status-error and decode paths close it before the attempt returns. Store only the status, not the body. Closing without reading to EOF can limit connection reuse; this example doesn’t drain an unneeded error body.</p>
+<pre id="adapter"><code>type upstreamStatusError struct{ status int }
+
+func (e *upstreamStatusError) Error() string {
+    return fmt.Sprintf("profile upstream returned HTTP %d", e.status)
+}
+
+func fetchProfile(client *http.Client, req *http.Request) (Profile, error) {
+    resp, err := client.Do(req)
+    if err != nil {
+        return Profile{}, fmt.Errorf("get profile: %w", err)
+    }
+    defer resp.Body.Close()
+    if resp.StatusCode != http.StatusOK {
+        return Profile{}, &amp;upstreamStatusError{status: resp.StatusCode}
+    }
+    var profile Profile
+    if err := json.NewDecoder(resp.Body).Decode(&amp;profile); err != nil {
+        return Profile{}, fmt.Errorf("decode profile: %w", err)
+    }
+    return profile, nil
+}</code></pre>
+<p class="lede">The snippet uses <code>encoding/json</code>, <code>fmt</code>, and <code>net/http</code> with the existing <code>Profile</code> type and context-bound GET request.</p>
+<h2>2. Recover the status in the retry classifier</h2>
+<p>Keep the existing cancellation and deadline checks first. Then insert this branch <strong>before</strong> the client-error fallback. Return the allowlist’s answer even when it’s <code>false</code>, so a 501 cannot fall through.</p>
+<div class="compare">
+<section><h3>TypeScript · direct error</h3><pre><code>if (err instanceof UpstreamStatusError) {
+  return retryableUpstreamStatus(err.status);
+}</code></pre></section>
+<section><h3>Go · direct or wrapped error</h3><pre id="classify"><code>var statusErr *upstreamStatusError
+if errors.As(err, &amp;statusErr) {
+    return retryableUpstreamStatus(statusErr.status)
+}</code></pre></section>
+</div>
+<p><a href="https://pkg.go.dev/errors#As"><code>errors.As</code></a> finds the typed error through a <a href="https://pkg.go.dev/fmt#Errorf"><code>%w</code></a> wrapper and writes the match into <code>statusErr</code>. The <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof"><code>instanceof</code></a> example checks only the object it receives; it doesn’t follow <code>cause</code> on its own. Lesson 78’s allowlist still approves only 429, 502, 503, and 504.</p>
+<p class="lede">For errors that don’t match, keep your existing policy for selected client errors. Don’t leave Lesson 71’s teaching-only <code>default: return true</code> in a classifier that also receives JSON decode errors: a failed decode is not a reason to retry.</p>
+<h2>Practice · trace one attempt</h2>
+<p>Assume the first attempt is an idempotent GET and the request context is still active.</p>
+<fieldset><legend>1. The adapter returns early on a 503. Who closes the body?</legend>
+<button type="button" data-correct="true" data-feedback="The deferred Close runs when fetchProfile returns, before the retry wrapper sees the error.">The adapter’s defer</button>
+<button type="button" data-feedback="The retry wrapper sees only an error; it never receives the response body.">The retry wrapper</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The caller wraps that 503 error with %w. What happens?</legend>
+<button type="button" data-feedback="A direct type assertion would miss the wrapper’s cause. errors.As follows the error chain.">The status is lost</button>
+<button type="button" data-correct="true" data-feedback="errors.As recovers the 503, so the existing policy can schedule its one retry.">503 remains eligible</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>3. Change only the status to 501. What happens?</legend>
+<button type="button" data-correct="true" data-feedback="The typed branch returns false directly: 501 isn’t on the allowlist.">No retry</button>
+<button type="button" data-feedback="A received 501 is not a transport failure, and it’s not on this operation’s retry allowlist.">Use the transport fallback</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: the adapter’s defer; 503 remains eligible; no retry for 501.</p></noscript>
+<footer><p>Try replacing <code>%w</code> with <code>%v</code> in a wrapper. Ask me why the message looks unchanged but the retry decision can change.</p></footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (correct ? 'right' : 'wrong');
+    feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script></body></html>

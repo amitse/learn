@@ -45,7 +45,14 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2>Retryable Upstream Statuses (Lesson 78) <span class="new-badge">new</span></h2>
+<h2 id="status-error">Typed Upstream Status (Lesson 79) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>status-bearing error</td><td><code>Error</code> subclass with a numeric status</td><td>An error value that carries the upstream HTTP status as data. Use <code>errors.As</code> to recover it even through a <code>%w</code> wrapper; the retry classifier decides what the status means.</td></tr>
+  <tr><td>response-body ownership</td><td>the fetch caller consumes or cancels the body</td><td>After <code>Client.Do</code> succeeds, the adapter that receives the response closes its body, including on early status-error returns. The retry wrapper receives the status error, not the stream.</td></tr>
+</table>
+
+<h2>Retryable Upstream Statuses (Lesson 78)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>response-status retry classifier</td><td>pure <code>includes(response.status)</code> predicate</td><td>A small pure function that decides whether a received upstream HTTP status is a candidate for the operation’s existing bounded retry. It does not issue requests, sleep, or map the server’s own HTTP response.</td></tr>
