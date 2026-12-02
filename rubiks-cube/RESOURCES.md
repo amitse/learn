@@ -14,6 +14,9 @@
 - [Rubik's Cube Notation — Ruwix](https://ruwix.com/the-rubiks-cube/notation/)
   Complete move notation reference (U, D, L, R, F, B, M, E, S and their primes). Use for: reading algorithms.
 
+- [Ruwix — Beginner's Method, Step by Step](https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/)
+  Illustrated full solve. Use for: how the side-centre match guides a second-layer insertion in the beginner method.
+
 ## Wisdom (Communities)
 
 - [r/Cubers](https://reddit.com/r/Cubers)

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F2L: Classify a Re-audited Queue Decision</title>
+<style>
+:root { color-scheme:dark; --bg:#0f1117; --surface:#1a1d27; --text:#eceef5; --muted:#b7bfd3; --line:#393f53; --accent:#ffb168; --pass:#a4e8bd; --fail:#ffabb8; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.6 system-ui,sans-serif; }
+main { max-width:48rem; margin:auto; padding:2.5rem 1rem 3.5rem; }
+header { border-left:4px solid var(--accent); padding-left:1rem; }
+h1 { font-size:clamp(1.9rem,6vw,3rem); line-height:1.08; letter-spacing:-.03em; margin:.4rem 0 .75rem; }
+h2 { font-size:1.24rem; margin:0 0 .55rem; }
+p { margin:.6rem 0; }
+.kicker { color:var(--accent); text-transform:uppercase; letter-spacing:.1em; font-weight:750; font-size:.8rem; }
+.lede,small { color:var(--muted); }
+.card { margin-top:1.15rem; background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:clamp(1rem,4vw,1.5rem); }
+.rule { border-color:#91633b; }
+blockquote { padding:.65rem .9rem; margin:.8rem 0; border-left:3px solid var(--accent); background:var(--bg); }
+.gates { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.45rem; }
+.gates li { background:var(--bg); padding:.5rem .65rem; border:1px solid var(--line); border-radius:.5rem; }
+.gates span { display:block; font-size:.82rem; font-weight:750; }
+.pass { color:var(--pass); } .fail { color:var(--fail); }
+.choices { display:flex; flex-wrap:wrap; gap:.55rem; }
+button { flex:1 1 11rem; border:1px solid #6a718b; background:#262b3b; color:var(--text); padding:.7rem; border-radius:.5rem; font:inherit; font-weight:650; cursor:pointer; }
+button:hover,button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.feedback { min-height:1.6em; margin-bottom:0; font-weight:600; }
+a { color:var(--accent); }
+footer { margin-top:1.5rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Rubik’s Cube · Lesson 79 · 4 minutes</div>
+  <h1>Classify a re-audited queue decision</h1>
+  <p class="lede">A corrected sentence isn’t necessarily ready to use. Read the new audit before you turn the cube.</p>
+</header>
+<section class="card rule" aria-labelledby="rule">
+  <h2 id="rule">Read the new audit, not the edit</h2>
+  <p>After a repair, the audit starts over: <strong>literal evidence → copied ACT-row permission → four scope fields → exactly one action</strong>. The scope fields are pair, empty workspace, cue and its timing, and checkpoint.</p>
+  <p><strong class="pass">ACTION-READY</strong> means all four gates passed. If the audit stops at a failure, mark <strong class="fail">MINIMAL REPAIR NEEDED</strong> and name that gate. An unchecked gate isn’t a pass. Today, record the verdict only—no new plan or cube turns.</p>
+</section>
+<section class="card quiz" aria-labelledby="first">
+  <h2 id="first">1 · The observation was fixed</h2>
+  <p>The ACT row says to run five slow reads, saying “white right; edge matches front centre” <strong>before</strong> the trigger and checking immediately before it. The repair replaced “looked ready” with the actual checkpoint observation. The sentence still says to give the cue <strong>after</strong> the trigger.</p>
+  <ul class="gates" aria-label="Re-audit results">
+    <li>1. Evidence<span class="pass">Pass</span></li><li>2. Permission<span class="pass">Pass</span></li><li>3. Scope<span class="fail">Fail · cue timing</span></li><li>4. One action<span>Not reached</span></li>
+  </ul>
+  <div class="choices" role="group" aria-label="Classify the first decision">
+    <button type="button" data-feedback="Not yet. The evidence now passes, but the cue timing still differs from the ACT row. Scope is the first failure." data-correct="false">ACTION-READY</button>
+    <button type="button" data-feedback="Correct: MINIMAL REPAIR NEEDED — scope (cue timing). The evidence repair did not fix the timing." data-correct="true">MINIMAL REPAIR NEEDED</button>
+  </div>
+  <p class="feedback" role="status" aria-atomic="true"></p>
+</section>
+<section class="card quiz" aria-labelledby="second">
+  <h2 id="second">2 · The extra action was removed</h2>
+  <p>The valid log says the corner’s white sticker faced right and the edge’s front sticker matched the front centre, immediately before the trigger. The ACT row specifies five slow reads for the blue–red pair in the empty front-right slot, saying the same cue before the trigger and checking immediately before it.</p>
+  <blockquote>The repaired decision keeps that observation and scope. It says “run five slow reads,” with “then insert” removed.</blockquote>
+  <ul class="gates" aria-label="Re-audit results">
+    <li>1. Evidence<span class="pass">Pass</span></li><li>2. Permission<span class="pass">Pass</span></li><li>3. Scope<span class="pass">Pass</span></li><li>4. One action<span class="pass">Pass</span></li>
+  </ul>
+  <div class="choices" role="group" aria-label="Classify the second decision">
+    <button type="button" data-feedback="Correct: ACTION-READY — all four gates passed. This verdict covers only the five-read drill, not an insertion." data-correct="true">ACTION-READY</button>
+    <button type="button" data-feedback="Check the current audit, not the older draft. All four gates pass; inserting was never part of the assigned drill." data-correct="false">MINIMAL REPAIR NEEDED</button>
+  </div>
+  <p class="feedback" role="status" aria-atomic="true"></p>
+</section>
+<section class="card" aria-labelledby="transfer">
+  <h2 id="transfer">Use one of your own decisions</h2>
+  <p>Take a repaired instruction from <a href="0078-repair-one-minimally-classified-queue-decision.html">Lesson 78</a>. Read its new audit and write one line: “ACTION-READY — all gates pass” or “MINIMAL REPAIR NEEDED — [first failed gate].” This separates a practice correction from permission to make a move, so you don’t turn a recoverable mistake into a restart.</p>
+  <p>If a verdict is unclear, send your teacher the audit and the matching ACT-row clause for a check.</p>
+</section>
+<footer><small>The audit labels are this course’s practice method; see the <a href="../reference/GLOSSARY.html#reaudit-verdict">glossary</a>. For cube mechanics and side-centre matching, see the second-layer step in <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/">Ruwix’s beginner guide</a>; its layer-by-layer moves are separate from this F2L drill.</small></footer>
+</main>
+<script>
+document.querySelectorAll('.quiz button').forEach(button => {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('.quiz').querySelector('.feedback');
+    feedback.textContent = button.dataset.feedback;
+    feedback.classList.toggle('pass', button.dataset.correct === 'true');
+    feedback.classList.toggle('fail', button.dataset.correct !== 'true');
+  });
+});
+</script>
+</body>
+</html>

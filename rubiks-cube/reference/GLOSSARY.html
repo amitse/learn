@@ -616,6 +616,10 @@
   <dt>Repair-and-re-audit loop</dt><dd>The bounded response to a <strong>MINIMAL REPAIR NEEDED</strong> decision: identify the earliest failed audit gate, replace only that clause from the checkpoint log or selected ACT row, then restart the full audit at literal evidence. The decision is not actionable until every gate passes together.</dd>
   <dt>Repair-preserved clause</dt><dd>A decision clause that already passed its audit gate and is deliberately left unchanged during a minimal repair. Rewriting it can introduce a new unsupported observation, scope change, or action.</dd>
 </dl>
-<p class="updated">Updated 2026-11-16 · Lesson 78</p>
+<h2 id="reaudit-verdict">F2L Re-audit Verdict</h2>
+<dl>
+  <dt>Re-audit verdict</dt><dd>A classification based on the new audit of the repaired decision, not on whether the edited clause alone now passes. All four gates pass = <strong>ACTION-READY</strong>. A gate fails = <strong>MINIMAL REPAIR NEEDED</strong>; name the first failure and do not treat later, unchecked gates as passes.</dd>
+</dl>
+<p class="updated">Updated 2026-12-02 · Lesson 79</p>
 </body>
 </html>
