@@ -14,6 +14,9 @@
 - [net/http — Go Standard Library](https://pkg.go.dev/net/http)
   The stdlib HTTP package used in every lesson. Use for: handler signatures, request/response types, routing.
 
+- [Using Subtests and Sub-benchmarks — The Go Blog](https://go.dev/blog/subtests)
+  Official examples of using subtests to name and isolate individual rows of a table-driven test.
+
 - [JSON and Go — The Go Blog](https://go.dev/blog/json)
   Canonical guide to encoding/json. Use for: marshalling/unmarshalling, struct tags, error handling with JSON.
 

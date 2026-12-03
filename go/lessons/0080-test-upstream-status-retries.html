@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0080 — Test an Upstream Status Retry</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--text:#eef0f7;--muted:#b7c1d5;--accent:#77e6da;--line:#3a465e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}h1,h2,h3{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.3rem);margin:.5rem 0 1rem}h2{margin-top:2rem}.eyebrow{letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-size:.82rem;font-weight:700}.lede,footer{color:var(--muted)}.card,fieldset,details,pre{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{overflow:auto;font-size:.86rem;line-height:1.5;margin:0}fieldset{margin:1rem 0;min-width:0}legend,summary{font-weight:700}summary{cursor:pointer}details pre{margin-top:1rem}button{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:.5rem;font:inherit;text-align:left;padding:.6rem .8rem;margin:.25rem;cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.5rem .25rem 0}.right{color:var(--accent)}.wrong{color:#ffb5a4}footer{margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--text:#111;--muted:#333;--accent:#075b54;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}.wrong{color:#870e00}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="0079-carry-upstream-status-in-a-typed-error.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#status-retry-test">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0080 · 8 minutes</p><h1>Test an Upstream Status Retry</h1><p class="lede">Prove your profile client retries a received 503 once, but stops on a 501. No server, no sleep.</p></header>
+<p class="card"><strong>Today’s win:</strong> swap the first upstream status and make the same test verify two different event sequences. The test exercises the profile adapter and retry wrapper together instead of testing the allowlist again.</p>
+<h2>Fake the exchange, not the decision</h2>
+<p>Both rows start with an HTTP response, so the Go fake returns <code>(response, nil)</code> even for 503 and 501. A Go <a href="https://pkg.go.dev/net/http#RoundTripper"><code>RoundTripper</code></a> reports whether it obtained a response, not whether the status is good. Keep <a href="https://pkg.go.dev/net/http#Client.Do"><code>Client.Do</code></a> and the adapter in the test so the status still has to become the typed error the retry wrapper sees.</p>
+<div class="compare">
+<section><h3>TypeScript · injected fetch</h3><pre><code>const fakeFetch: typeof fetch = async () =&gt;
+  new Response("", { status: 503 });</code></pre></section>
+<section><h3>Go · injected transport</h3><pre><code>fake := roundTripFunc(func(*http.Request) (*http.Response, error) {
+    return &amp;http.Response{
+        StatusCode: http.StatusServiceUnavailable,
+        Body:       http.NoBody,
+    }, nil
+})
+client := &amp;http.Client{Transport: fake}</code></pre></section>
+</div>
+<p>An injected <a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#checking_response_status">fetch</a> resolves to a <code>Response</code> for an HTTP error status. Go keeps the real client and substitutes the layer beneath it.</p>
+<h2>Assert the order, not elapsed time</h2>
+<p>Give the first response a body that records <code>close</code>, and inject an immediate wait that records <code>wait</code>. If called again, the fake returns a valid 200 profile. With <a href="https://go.dev/blog/subtests">one subtest per row</a>, only the first status changes:</p>
+<pre><code>503 → get, close, wait, get  → profile "Ada"
+501 → get, close             → typed 501 error</code></pre>
+<p>Checking only the final error or call count would miss a body closed too late. In the 503 trace, <code>close</code> must already appear before <code>wait</code> and the second <code>get</code>. This checks that <code>Close</code> ran, not whether a real TCP connection could be reused.</p>
+<details><summary>Runnable example · Go 1.21+</summary>
+<p>Save this as <code>status_retry_test.go</code> in a scratch directory. Run <code>go test -v status_retry_test.go</code>. The bottom half is a small fixture for the existing status-only path; in your app, use your real wrapper and adapter instead.</p>
+<pre><code id="go-example">package profile
+
+import (
+    "encoding/json"
+    "errors"
+    "fmt"
+    "io"
+    "net/http"
+    "slices"
+    "strings"
+    "testing"
+)
+
+func TestStatusRetry(t *testing.T) {
+    for _, tc := range []struct {
+        name string
+        first int
+        want []string
+    }{
+        {"retry/503", http.StatusServiceUnavailable, []string{"get", "close", "wait", "get"}},
+        {"stop/501", http.StatusNotImplemented, []string{"get", "close"}},
+    } {
+        t.Run(tc.name, func(t *testing.T) {
+            var events []string
+            first := true
+            client := &amp;http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+                events = append(events, "get")
+                if first {
+                    first = false
+                    return &amp;http.Response{StatusCode: tc.first, Body: &amp;closeSpy{
+                        Reader: strings.NewReader(""),
+                        onClose: func() { events = append(events, "close") },
+                    }}, nil
+                }
+                return &amp;http.Response{StatusCode: http.StatusOK,
+                    Body: io.NopCloser(strings.NewReader(`{"name":"Ada"}`)),
+                }, nil
+            })}
+            got, err := retryProfile(client, func() { events = append(events, "wait") })
+            if !slices.Equal(events, tc.want) {
+                t.Fatalf("events = %v, want %v", events, tc.want)
+            }
+            if tc.first == http.StatusNotImplemented {
+                var status *upstreamStatusError
+                if !errors.As(err, &amp;status) || status.code != tc.first {
+                    t.Fatalf("error = %v, want typed status %d", err, tc.first)
+                }
+            } else if err != nil || got.Name != "Ada" {
+                t.Fatalf("got (%+v, %v), want profile Ada and no error", got, err)
+            }
+        })
+    }
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+    return f(r)
+}
+
+type closeSpy struct {
+    io.Reader
+    onClose func()
+}
+
+func (b *closeSpy) Close() error {
+    b.onClose()
+    return nil
+}
+
+// Standalone fixture: only the received-status retry path.
+type profile struct{ Name string }
+type upstreamStatusError struct{ code int }
+
+func (e *upstreamStatusError) Error() string {
+    return fmt.Sprintf("profile upstream returned HTTP %d", e.code)
+}
+
+func fetchProfile(client *http.Client) (profile, error) {
+    resp, err := client.Get("http://profiles.example/profile")
+    if err != nil {
+        return profile{}, err
+    }
+    defer resp.Body.Close()
+    if resp.StatusCode != http.StatusOK {
+        return profile{}, &amp;upstreamStatusError{code: resp.StatusCode}
+    }
+    var p profile
+    err = json.NewDecoder(resp.Body).Decode(&amp;p)
+    return p, err
+}
+
+func retryProfile(client *http.Client, wait func()) (profile, error) {
+    p, err := fetchProfile(client)
+    var status *upstreamStatusError
+    if !errors.As(err, &amp;status) {
+        return p, err
+    }
+    switch status.code {
+    case http.StatusTooManyRequests, http.StatusBadGateway,
+        http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+        wait()
+        return fetchProfile(client)
+    default:
+        return p, err
+    }
+}</code></pre>
+</details>
+<h2>Practice · catch the regression</h2>
+<fieldset><legend>1. What should the fake return for the first 503?</legend>
+<button type="button" data-correct="true" data-feedback="The response exists. Returning it with nil lets the adapter translate the actual status.">A response and nil</button>
+<button type="button" data-feedback="That would exercise the client-error path, not the received-status path.">No response and a transport error</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The 503 row records get, wait, get, close. Did it pass?</legend>
+<button type="button" data-feedback="The call count is right, but it does not prove that the first body was closed before retrying.">Yes — two calls</button>
+<button type="button" data-correct="true" data-feedback="The first body was still open when the second call began. The expected order is get, close, wait, get.">No — cleanup was too late</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>3. Which row catches a policy that retries every 5xx?</legend>
+<button type="button" data-correct="true" data-feedback="The 501 row expects only get, close. An overbroad policy would add wait and a second get.">The 501 row</button>
+<button type="button" data-feedback="A 503 is already allowed, so that row would still pass.">The 503 row</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: a response and nil; cleanup was too late; the 501 row.</p></noscript>
+<footer><p>Try deleting <code>defer resp.Body.Close()</code> from the fixture, then rerun the test. Ask me why both rows fail even though the number of requests stays the same.</p></footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (correct ? 'right' : 'wrong');
+    feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script></body></html>

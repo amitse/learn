@@ -39,13 +39,26 @@
   td:nth-child(2) { color: var(--muted); font-size: 0.82rem; width: 25%; }
   code { font-family: 'Cascadia Code', monospace; background: #22263a; border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.85em; }
   .new-badge { display: inline-block; font-size: 0.65rem; padding: 0.1rem 0.35rem; border-radius: 3px; background: #0d2b12; color: var(--green); font-weight: 700; vertical-align: middle; margin-left: 0.3rem; }
+  @media print {
+    :root { --bg: #fff; --text: #111; --muted: #444; --accent: #075b54; --border: #bbb; --white: #111; }
+    body { max-width: none; padding: 0; }
+    h2 { break-after: avoid; }
+    tr { break-inside: avoid; }
+    code { background: none; }
+  }
 </style>
 </head>
 <body>
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="status-error">Typed Upstream Status (Lesson 79) <span class="new-badge">new</span></h2>
+<h2 id="status-retry-test">Status Retry Test (Lesson 80) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>close spy</td><td>a stub that records a stream cleanup call</td><td>An <code>io.ReadCloser</code> in a test that records when <code>Close</code> is called. Put its event in the same trace as the wait and outbound calls to assert cleanup happened before the next attempt.</td></tr>
+</table>
+
+<h2 id="status-error">Typed Upstream Status (Lesson 79)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>status-bearing error</td><td><code>Error</code> subclass with a numeric status</td><td>An error value that carries the upstream HTTP status as data. Use <code>errors.As</code> to recover it even through a <code>%w</code> wrapper; the retry classifier decides what the status means.</td></tr>
