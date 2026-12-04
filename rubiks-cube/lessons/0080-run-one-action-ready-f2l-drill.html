@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 80 — F2L: Run One Action-Ready Drill</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f0f1f5; --muted:#bcc2d0; --line:#42495d; --accent:#ffc58c; --ok:#9be7b2; --warn:#ffaca9; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.6 system-ui,sans-serif; }
+main { width:min(100% - 2rem, 42rem); margin:2.5rem auto 3rem; }
+h1 { font-size:clamp(2rem, 7vw, 3.35rem); line-height:1.04; letter-spacing:-.04em; margin:.45rem 0 1rem; }
+h2 { font-size:1.25rem; line-height:1.25; margin:0 0 .65rem; }
+p { margin:.6rem 0; }
+a { color:var(--accent); text-underline-offset:.2em; }
+.kicker,.tag { color:var(--accent); font-size:.8rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.lede,small { color:var(--muted); }
+.card { margin-top:1.1rem; padding:clamp(1rem, 4vw, 1.55rem); background:var(--surface); border:1px solid var(--line); border-radius:1rem; }
+.scope { display:grid; grid-template-columns:max-content 1fr; gap:.3rem .9rem; margin:.85rem 0; }
+dt { font-weight:700; } dd { margin:0; }
+.tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; margin:.9rem 0; }
+.tile { padding:.5rem .3rem; text-align:center; border-radius:.6rem; color:#141622; overflow-wrap:anywhere; }
+.tile span { display:block; font-size:.76rem; } .tile strong { display:block; font-size:1.05rem; }
+.white { background:#f3f5fa; } .red { background:#ff8c8a; } .blue { background:#92c9ff; }
+.choices { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.75rem; }
+button { min-height:44px; cursor:pointer; padding:.45rem .8rem; border-radius:.55rem; border:1px solid #66708a; background:#262b3b; color:var(--text); font:inherit; }
+button:hover:not(:disabled) { border-color:var(--accent); } :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+button:disabled { opacity:.62; cursor:default; }
+#feedback { min-height:1.6em; margin-bottom:0; } .ok { color:var(--ok); } .warn { color:var(--warn); }
+ol { padding-left:1.45rem; }
+footer { margin-top:1rem; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Rubik’s Cube · Lesson 80 · 5 minutes</p>
+  <h1>Run one action-ready F2L drill</h1>
+  <p class="lede">Do the five reads from the action-ready example in <a href="0079-classify-one-re-audited-queue-decision.html">Lesson 79</a>. Then stop, even if the pair looks ready to insert.</p>
+</header>
+<section class="card" aria-labelledby="rule">
+  <h2 id="rule">Keep the instruction fixed</h2>
+  <p class="tag">Action-ready · five slow reads only</p>
+  <dl class="scope">
+    <dt>Pair</dt><dd>White–blue–red corner + blue–red edge.</dd>
+    <dt>Workspace</dt><dd>White down; empty front-right slot with the blue centre in front and red centre on the right.</dd>
+    <dt>Cue</dt><dd>Before the trigger, say “white right; edge matches front centre.” It’s a check, not a claim.</dd>
+    <dt>Checkpoint</dt><dd>Immediately before the trigger, with the corner at UFR (up-front-right) and the edge at UF (up-front).</dd>
+  </dl>
+  <p>At each checkpoint, record what you actually see: which way the corner’s white sticker faces and whether the edge’s front sticker matches the front centre. Don’t turn to fix a mismatch. A matching read doesn’t change the five-read limit or authorize an insertion.</p>
+</section>
+<section class="card" aria-labelledby="practice">
+  <h2 id="practice">Try five reads in the browser</h2>
+  <p>Each panel shows only the stickers needed for this read, not a full cube. Say the cue before revealing each panel. No turns are required.</p>
+  <p id="counter" class="tag" tabindex="-1">Read 1 of 5</p>
+  <button id="reveal" type="button">I said the cue — show the stickers</button>
+  <div id="picture" hidden>
+    <div class="tiles" aria-label="Checkpoint stickers">
+      <div class="tile white"><span>UFR corner · right sticker</span><strong>White</strong></div>
+      <div id="edgeTile" class="tile blue"><span>UF edge · front sticker</span><strong id="edge">Blue</strong></div>
+      <div class="tile blue"><span>Front centre</span><strong>Blue</strong></div>
+    </div>
+    <div class="choices" role="group" aria-label="Report what you see">
+      <button id="match" type="button">White right; front colours match</button>
+      <button id="mismatch" type="button">White right; front colours differ</button>
+    </div>
+  </div>
+  <div id="boundary" hidden>
+    <p>The fifth read matches. What does the instruction allow now?</p>
+    <div class="choices" role="group" aria-label="Choose what to do after read five">
+      <button id="insert" type="button">Insert once</button>
+      <button id="stop" type="button">Stop with five observations</button>
+    </div>
+  </div>
+  <p id="feedback" role="status" aria-atomic="true"></p>
+  <button id="next" type="button" hidden>Next read</button>
+  <button id="reset" type="button" hidden>Restart browser drill</button>
+  <details>
+    <summary>Checkpoint log</summary>
+    <ol id="log"></ol>
+  </details>
+  <noscript><p>JavaScript is required for the browser drill. Use the fixed instruction above on a cube instead.</p></noscript>
+</section>
+<section class="card" aria-labelledby="transfer">
+  <h2 id="transfer">Take it to your cube</h2>
+  <p>If you already have this setup on a real or virtual cube, look away between reads and check the same position again without turning. If the front edge doesn’t match, log the actual colour. After read five, put the cube down; don’t insert or fix the position as part of this drill.</p>
+  <p>This gives you practice catching a mismatch before a turn, when it’s still easy to recover without restarting the solve. If you’re unsure what you saw, send your teacher one log line and ask for feedback.</p>
+</section>
+<footer><small><a href="https://www.cubeskills.com/tutorials/f2l">CubeSkills: F2L</a> explains solving a corner and edge as a pair. The five-read limit is a practice rule from this course; see the <a href="../reference/GLOSSARY.html#pre-trigger-read">glossary</a>.</small></footer>
+</main>
+<script>
+'use strict';
+const colours = ['Blue', 'Red', 'Blue', 'Red', 'Blue'];
+const byId = id => document.getElementById(id);
+const [counter, reveal, picture, edgeTile, edge, match, mismatch, boundary, insert, stop, feedback, next, reset, log] =
+  ['counter','reveal','picture','edgeTile','edge','match','mismatch','boundary','insert','stop','feedback','next','reset','log'].map(byId);
+let i = 0;
+function tell(text, style = '') { feedback.textContent = text; feedback.className = style; }
+function showPrompt(moveFocus) {
+  counter.textContent = `Read ${i + 1} of ${colours.length}`;
+  picture.hidden = next.hidden = boundary.hidden = reset.hidden = true;
+  reveal.hidden = false;
+  tell('');
+  if (moveFocus) counter.focus();
+}
+reveal.addEventListener('click', () => {
+  edge.textContent = colours[i];
+  edgeTile.className = 'tile ' + colours[i].toLowerCase();
+  match.disabled = mismatch.disabled = false;
+  picture.hidden = false;
+  reveal.hidden = true;
+  match.focus();
+  tell('Stickers shown: white faces right; the edge front is ' + colours[i].toLowerCase() + '; the front centre is blue.');
+});
+function check(expectedMatch) {
+  if (picture.hidden || match.disabled) return;
+  const same = colours[i] === 'Blue';
+  const comparison = same ? 'matches' : 'does not match';
+  if (same !== expectedMatch) {
+    tell(`Compare the two front colours: ${colours[i].toLowerCase()} ${comparison} blue. Try again.`, 'warn');
+    return;
+  }
+  const literal = `White faces right; the ${colours[i].toLowerCase()} front sticker ${comparison} the blue front centre.`;
+  const item = document.createElement('li');
+  item.textContent = literal;
+  log.append(item);
+  next.textContent = i === colours.length - 1 ? 'Check the stopping point' : 'Next read';
+  next.hidden = false;
+  next.focus();
+  match.disabled = mismatch.disabled = true;
+  tell('Logged: ' + literal, 'ok');
+}
+match.addEventListener('click', () => check(true));
+mismatch.addEventListener('click', () => check(false));
+next.addEventListener('click', () => {
+  if (i < colours.length - 1) { i++; showPrompt(true); return; }
+  picture.hidden = next.hidden = true;
+  boundary.hidden = false;
+  insert.disabled = stop.disabled = false;
+  counter.textContent = 'Five reads logged';
+  counter.focus();
+  tell('');
+});
+insert.addEventListener('click', () => tell('A match is an observation, not permission. The instruction ends after read five.', 'warn'));
+stop.addEventListener('click', () => {
+  reset.hidden = false;
+  reset.focus();
+  insert.disabled = stop.disabled = true;
+  tell('Done: five observations, no insertion. You stayed within the approved drill.', 'ok');
+});
+reset.addEventListener('click', () => { i = 0; log.replaceChildren(); showPrompt(true); });
+</script>
+</body>
+</html>

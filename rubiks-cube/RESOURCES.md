@@ -17,6 +17,9 @@
 - [Ruwix — Beginner's Method, Step by Step](https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/)
   Illustrated full solve. Use for: how the side-centre match guides a second-layer insertion in the beginner method.
 
+- [CubeSkills — F2L](https://www.cubeskills.com/tutorials/f2l)
+  Video module explaining how F2L solves a bottom-layer corner and a middle-layer edge together, with illustrated case walkthroughs.
+
 ## Wisdom (Communities)
 
 - [r/Cubers](https://reddit.com/r/Cubers)
