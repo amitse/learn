@@ -52,7 +52,13 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="status-retry-test">Status Retry Test (Lesson 80) <span class="new-badge">new</span></h2>
+<h2 id="retry-attempt-budget">Retry Attempt Budget (Lesson 81) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>attempt budget</td><td>maximum total calls, not maximum retries</td><td>The initial call counts. A budget of two allows at most one retry; the second result is final even if its status would otherwise qualify. Test with 503 then 504: expect two exchanges, one wait, and a typed 504 error.</td></tr>
+</table>
+
+<h2 id="status-retry-test">Status Retry Test (Lesson 80)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>close spy</td><td>a stub that records a stream cleanup call</td><td>An <code>io.ReadCloser</code> in a test that records when <code>Close</code> is called. Put its event in the same trace as the wait and outbound calls to assert cleanup happened before the next attempt.</td></tr>

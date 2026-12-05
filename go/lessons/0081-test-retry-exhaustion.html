@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0081 — Test That a Retry Stops After Two Attempts</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--text:#eef2ff;--muted:#bbc5d8;--accent:#78e5d1;--line:#424b62;--wrong:#ffb5a4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.65 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}header{padding:1.25rem 0}h1,h2,h3{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.3rem);max-width:19ch;margin:.45rem 0}h2{margin-top:2rem}.eyebrow{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}.lede,footer{color:var(--muted)}.card,fieldset,pre,details{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{overflow:auto;line-height:1.5;font-size:.86rem;margin:0}fieldset{min-width:0;margin:1rem 0}summary{cursor:pointer;font-weight:700}button{font:inherit;text-align:left;padding:.55rem .8rem;margin:.2rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:.5rem;cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.55rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:.75rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--text:#111;--muted:#444;--line:#aaa;--accent:#075b54;--wrong:#870e00}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="0080-test-upstream-status-retries.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#retry-attempt-budget">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0081 · 7 minutes</p><h1>Test That a Retry Stops After Two Attempts</h1><p class="lede">Prove your Go profile client returns the second failure without sending a third request.</p></header>
+<p class="card"><strong>Today’s win:</strong> script <code>503 → 504</code>, then verify exactly two exchanges and a typed 504 error. No server and no sleeping.</p>
+<h2>Make the second failure retryable too</h2>
+<p>Lesson 80’s <code>503 → 200</code> proved that retrying can succeed. It couldn’t prove that the wrapper stops when the retry also fails. Use <strong>two different statuses from your app’s retry allowlist</strong>: a 503 earns a retry, and a 504 would be eligible if an attempt remained. Two distinct statuses also catch a wrapper that mistakenly returns the first error.</p>
+<p>The fake <a href="https://pkg.go.dev/net/http#RoundTripper"><code>RoundTripper</code></a> returns <code>(response, nil)</code> for both statuses because it obtained a response. The adapter translates each status into an <code>*upstreamStatusError</code>; use <a href="https://pkg.go.dev/errors#As"><code>errors.As</code></a> to inspect the final status even if the error is wrapped.</p>
+<div class="compare">
+<section><h3>TypeScript · rejected promise</h3><pre><code>await expect(retryProfile(fakeFetch, wait))
+  .rejects.toMatchObject({ status: 504 });
+expect(fakeFetch).toHaveBeenCalledTimes(2);</code></pre></section>
+<section><h3>Go · returned error</h3><pre><code>_, err := retryProfile(client, wait)
+var status *upstreamStatusError
+if !errors.As(err, &amp;status) || status.code != 504 {
+    t.Fatalf("got %v, want typed 504", err)
+}
+if calls != 2 {
+    t.Fatalf("got %d exchanges, want 2", calls)
+}</code></pre></section>
+</div>
+<h2>Practice · add one test to your fixture</h2>
+<p>In the <a href="0080-test-upstream-status-retries.html#go-example">Lesson 80 fixture</a>, add this test to <code>status_retry_test.go</code> and run <code>go test -v -run TestStatusRetryExhausted status_retry_test.go</code>. Keep the fake’s guard: <a href="https://pkg.go.dev/testing#T.Fatalf"><code>t.Fatalf</code></a> makes an unexpected third exchange fail with a clear message. The trace also verifies there was only one wait.</p>
+<details><summary>Show the Go test</summary>
+<pre><code id="go-test">func TestStatusRetryExhausted(t *testing.T) {
+    statuses := []int{http.StatusServiceUnavailable, http.StatusGatewayTimeout}
+    var events []string
+    calls := 0
+    client := &amp;http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+        if calls == len(statuses) {
+            t.Fatalf("unexpected exchange %d: the retry budget is exhausted", calls+1)
+        }
+        code := statuses[calls]
+        calls++
+        events = append(events, "get")
+        return &amp;http.Response{StatusCode: code, Body: &amp;closeSpy{
+            Reader: strings.NewReader(""),
+            onClose: func() { events = append(events, "close") },
+        }}, nil
+    })}
+    _, err := retryProfile(client, func() { events = append(events, "wait") })
+    want := []string{"get", "close", "wait", "get", "close"}
+    if !slices.Equal(events, want) {
+        t.Fatalf("events = %v, want %v", events, want)
+    }
+    var status *upstreamStatusError
+    if !errors.As(err, &amp;status) || status.code != http.StatusGatewayTimeout {
+        t.Fatalf("error = %v, want typed 504", err)
+    }
+}</code></pre>
+</details>
+<p><strong>Check your test:</strong> In the scratch fixture only, change <code>return fetchProfile(client)</code> in <code>retryProfile</code> to <code>return retryProfile(client, wait)</code>. The test should now fail with <code>unexpected exchange 3</code>. Undo the change and rerun it.</p>
+<h2>Quick check</h2>
+<fieldset><legend>1. Which pair tests that the budget wins over retry eligibility?</legend>
+<button type="button" data-feedback="The retry could stop simply because 501 is excluded, even if the wrapper had no attempt limit.">503 → 501</button>
+<button type="button" data-correct="true" data-feedback="Both are eligible, so stopping after the 504 demonstrates the limit for this path.">503 → 504</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The trace is right, but the wrapper returns a typed 503. Pass or fail?</legend>
+<button type="button" data-correct="true" data-feedback="The call limit held, but the wrapper returned the stale first error. The final error should carry 504.">Fail</button>
+<button type="button" data-feedback="Counting exchanges only checks the budget. Check which attempt’s error was returned, too.">Pass</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: 503 → 504; fail because the final error must carry 504.</p></noscript>
+<footer><p>This checks the application’s retry wrapper, not the standard transport’s own network behavior or your handler’s public 502 mapping. Ask me if you’d like help adding the same check to your real profile client.</p></footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const right = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (right ? 'correct' : 'incorrect');
+    feedback.textContent = (right ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script></body>
+</html>
