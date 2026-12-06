@@ -193,7 +193,7 @@
 <dl>
   <dt>Pair</dt><dd>The fundamental unit of F2L: one corner + one edge that share two non-white colours and belong in the same slot. There are 4 pairs in total, one per slot.</dd>
   <dt>Slot</dt><dd>The corner-edge position in the solved first two layers, identified by its two adjacent side-centre colours (e.g., "Blue-Red slot"). Each slot accepts exactly one pair.</dd>
-  <dt>Right Trigger (F2L)</dt><dd><code>R U R'</code> — the 3-move trigger used to insert a pair into the right-front slot when the corner's white sticker faces the Right face and the matching edge is at the front-top position.</dd>
+  <dt>Right Trigger (F2L)</dt><dd><code>R U R′</code> — the three-move trigger for a specific front-right case. An edge at UF is not the starting picture for this sequence; see the <a href="#right-f2l-insertion-check">right F2L insertion check</a>.</dd>
   <dt>Left Trigger (F2L)</dt><dd><code>L' U' L</code> — mirror of the Right Trigger; inserts a pair into the left-front slot.</dd>
   <dt>Ejecting</dt><dd>Using a trigger at a slot to lift a wrongly-placed or unoriented piece from the bottom layer up to the top layer (U face), without disturbing any other slot. The first step when a piece is stuck in the wrong position.</dd>
   <dt>Case 1 (F2L)</dt><dd>Both corner and edge are already in the top layer. The ideal starting state: use U moves to align, then insert with a trigger.</dd>
@@ -625,6 +625,11 @@
   <dt>Pre-trigger read</dt><dd>A no-turn observation immediately before a trigger: say the retained cue, then report the actual direction of the corner’s white sticker and whether the edge’s front sticker matches the front centre. The cue does not make a mismatch into a match.</dd>
   <dt>Five-read boundary</dt><dd>Stop after five checkpoint observations. A matching final read does not authorize an insertion in a read-only drill.</dd>
 </dl>
-<p class="updated">Updated 2026-12-04 · Lesson 80</p>
+<h2 id="right-f2l-insertion-check">Right F2L Insertion Check</h2>
+<dl>
+  <dt>UB (up-back)</dt><dd>The top-layer edge position at the intersection of the Up and Back faces, opposite UF.</dd>
+  <dt>Right F2L insertion check</dt><dd>With white down and the front-right slot unsolved, check the target corner at UFR (white faces right; front sticker matches the front centre) and its matching edge at UB (up sticker matches the front centre; back sticker matches the right centre). In a solve, use <code>R U R′</code> once for this case and verify the slot. In a read-only drill, observe without turning.</dd>
+</dl>
+<p class="updated">Updated 2026-12-06 · Lesson 81</p>
 </body>
 </html>

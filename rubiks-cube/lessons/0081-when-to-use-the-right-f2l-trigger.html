@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 81 — When to Use the Right F2L Trigger</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --ink:#f4f5fb; --muted:#c4c9d7; --accent:#a6dcff; --line:#454b61; --good:#a4edb9; --bad:#ffc4a8; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.58 system-ui,sans-serif; }
+main { width:min(44rem, calc(100% - 2rem)); margin:2.5rem auto 3rem; }
+h1 { font-size:clamp(2rem, 7vw, 3.5rem); line-height:1.05; letter-spacing:-.04em; margin:.4rem 0 .9rem; }
+h2 { font-size:1.25rem; line-height:1.24; margin:0 0 .6rem; }
+p { margin:.65rem 0; }
+a { color:var(--accent); text-underline-offset:.2em; }
+.label { color:var(--accent); font-size:.8rem; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+.muted { color:var(--muted); }
+section,details { margin:1.1rem 0; padding:clamp(1rem,4vw,1.45rem); background:var(--surface); border:1px solid var(--line); border-radius:1rem; }
+summary { cursor:pointer; font-weight:700; }
+.rule { border-left:.25rem solid var(--accent); padding-left:.8rem; }
+figure { margin:1rem 0; }
+.map { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem; max-width:20rem; margin:.5rem 0; }
+.cell { display:grid; min-height:2.7rem; place-items:center; padding:.2rem; border:1px solid var(--line); border-radius:.45rem; color:var(--muted); text-align:center; font-size:.86rem; line-height:1.15; }
+.edge,.corner { font-weight:750; }
+.edge { color:#102036; background:#9fd2ff; } .corner { color:#221414; background:#ffa8a6; }
+figcaption { color:var(--muted); font-size:.91rem; }
+.actions { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.85rem; }
+button { font:inherit; color:var(--ink); background:#282d3e; border:1px solid #68728a; border-radius:.55rem; padding:.5rem .75rem; min-height:44px; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--accent); }
+button:disabled { opacity:.62; cursor:default; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+#feedback { min-height:1.58em; }
+.good { color:var(--good); } .bad { color:var(--bad); }
+code { color:var(--accent); white-space:nowrap; }
+[hidden] { display:none !important; }
+@media print { :root {color-scheme:light; --bg:#fff; --surface:#fff; --ink:#111; --muted:#333; --accent:#163b6b; --line:#999; --good:#174b28; --bad:#782e17;} }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="label">Rubik’s Cube · Lesson 81 · 5 minutes</p>
+<h1>When to use the right F2L trigger</h1>
+<p class="muted">Keep the pause you practised in <a href="0080-run-one-action-ready-f2l-drill.html">Lesson 80</a>. Now decide whether to turn when you encounter a pair during a solve.</p>
+</header>
+<section aria-labelledby="read">
+<h2 id="read">Find the whole case, not just a matching colour</h2>
+<p>Hold white down. In this example, the front centre is blue, the right centre is red, and the front-right slot is unsolved with neither target piece in it.</p>
+<p class="rule">For this exact <code>R U R′</code> insertion, look for the white–blue–red corner at <strong>UFR</strong> (up-front-right), with <strong>white right and blue front</strong>, and the blue–red edge at <strong>UB</strong> (up-back), with <strong>blue up and red back</strong>.</p>
+<p><strong>Correction:</strong> The older <code>UFR + UF</code> shortcut is not the starting picture for this three-turn insertion. A front-centre match at UF doesn’t establish that <code>R U R′</code> will insert the pair. The pictured case below is reproducible by undoing the insertion on a solved cube.</p>
+<p>If the picture matches during a solve, use the trigger once and check that both pieces align with their centres. If it doesn’t match, leave this trigger alone and re-read. If you’re in a read-only drill, don’t turn even when it matches.</p>
+</section>
+<section aria-labelledby="practice">
+<h2 id="practice">Quiz: Insert or keep reading?</h2>
+<div id="quiz" hidden>
+<p class="label" id="mode" tabindex="-1"></p>
+<figure>
+<div class="map" id="map" aria-hidden="true"></div>
+<figcaption id="stickers"></figcaption>
+</figure>
+<div class="actions" role="group" aria-label="Choose the next action">
+<button type="button" id="insert">Use R U R′ once</button>
+<button type="button" id="hold">No trigger</button>
+</div>
+<p id="feedback" role="status" aria-atomic="true"></p>
+<button type="button" id="next" hidden></button>
+</div>
+<noscript><p>JavaScript is off. Use the cube exercise below to practise the same check.</p></noscript>
+</section>
+<details>
+<summary>Try the ready position on a real or virtual cube</summary>
+<p>Start from solved, with white down and blue front for the example shown (if your colours differ, use your front and right centre colours). Make <code>R U′ R′</code> to set up the case; these are the inverse moves, in reverse order. A prime (′) means counterclockwise as you look directly at that face. See <a href="https://ruwix.com/the-rubiks-cube/notation/">Ruwix’s move notation</a>.</p>
+<p>Check the two target pieces, then make <code>R U R′</code> to return to solved. In a scrambled solve, the check after the trigger is local: the corner and edge must match the front, right and white centres.</p>
+</details>
+<footer>
+<p class="muted"><small><a href="https://www.cubeskills.com/tutorials/f2l">CubeSkills: First Two Layers</a> shows how a corner and its matching edge go into the same slot. See the <a href="../reference/GLOSSARY.html#right-f2l-insertion-check">glossary entry for this case</a>. If your cube doesn’t match the picture, tell your teacher the positions and visible colours before turning and ask what to check first.</small></p>
+</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const [quiz, mode, map, stickers, insert, hold, feedback, next] = ['quiz','mode','map','stickers','insert','hold','feedback','next'].map(byId);
+const cases = [
+  {mode:'Read-only drill', ready:true, allow:false, why:'The pair matches, but the drill only allows an observation. No turn.'},
+  {mode:'Ordinary solve', ready:false, allow:false, why:'The corner is at UFL and the edge is at UF. That’s not the starting picture for this trigger. Re-read without turning.'},
+  {mode:'Ordinary solve', ready:true, allow:true, why:'Both pieces match the case and you’re solving. Use the trigger once and check the inserted pair against the centres.'}
+];
+const positions = ['UBL','UB','UBR','UL','U','UR','UFL','UF','UFR'];
+let i = 0;
+function show(focus) {
+  const c = cases[i];
+  const corner = c.ready ? 'UFR' : 'UFL';
+  const edge = c.ready ? 'UB' : 'UF';
+  mode.textContent = `${i + 1} / ${cases.length} · ${c.mode}`;
+  stickers.textContent = c.ready
+    ? 'Top view, front at bottom. UFR corner: white right, blue front, red up. UB edge: blue up, red back.'
+    : 'Top view, front at bottom. UFL corner: white left, blue up, red front. UF edge: blue up, red front.';
+  map.replaceChildren(...positions.map(pos => {
+    const cell = document.createElement('span');
+    const kind = pos === corner ? 'corner' : pos === edge ? 'edge' : '';
+    cell.className = `cell ${kind}`;
+    cell.textContent = kind ? `${pos} · ${kind}` : pos;
+    return cell;
+  }));
+  insert.disabled = hold.disabled = false;
+  next.hidden = true;
+  feedback.textContent = '';
+  feedback.className = '';
+  if (focus) mode.focus();
+}
+function answer(allow) {
+  if (insert.disabled) return;
+  const c = cases[i];
+  if (allow !== c.allow) {
+    feedback.className = 'bad';
+    feedback.textContent = c.mode === 'Read-only drill'
+      ? 'Check the activity: does this drill allow any turns? Try again.'
+      : c.ready ? 'Check both positions and sticker directions against the rule. Try again.'
+        : 'Find the corner and edge on the diagram. Are they at UFR and UB? Try again.';
+    return;
+  }
+  next.textContent = i === cases.length - 1 ? 'Restart quiz' : 'Next position';
+  next.hidden = false;
+  next.focus();
+  insert.disabled = hold.disabled = true;
+  feedback.className = 'good';
+  feedback.textContent = 'Correct. ' + c.why;
+}
+insert.addEventListener('click', () => answer(true));
+hold.addEventListener('click', () => answer(false));
+next.addEventListener('click', () => { i = (i + 1) % cases.length; show(true); });
+quiz.hidden = false;
+show(false);
+</script>
+</body>
+</html>
