@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0082 — Test Cancellation During the Retry Wait</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#edf1ff;--muted:#bac4d7;--accent:#7ee8d2;--line:#3c465d;--wrong:#ffc2ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}nav,footer,.lede{color:var(--muted)}header{padding:1rem 0}h1,h2,h3{line-height:1.2}h1{font-size:clamp(2.1rem,5.6vw,3.6rem);max-width:21ch;margin:.4rem 0}h2{margin-top:2rem}.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}.card,pre,details,fieldset{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.45rem 0}pre{overflow:auto;font-size:.85rem;line-height:1.5;margin:0}details pre{margin-top:.7rem}summary,button{cursor:pointer}summary{font-weight:700}fieldset{min-width:0;margin:1rem 0}button{background:var(--bg);color:var(--ink);font:inherit;text-align:left;border:1px solid var(--line);border-radius:.45rem;margin:.2rem;padding:.5rem .75rem}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.45rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#444;--accent:#075c52;--wrong:#900;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="0081-test-retry-exhaustion.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#retry-wait-cancellation">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0082 · 7 minutes</p><h1>Test Cancellation During the Retry Wait</h1><p class="lede">Prove your Go HTTP server’s profile client won’t start a second lookup after the retry wait reports cancellation.</p></header>
+<p class="card"><strong>Today’s win:</strong> a deterministic test that records <code>get → wait</code>, never a second <code>get</code>, and returns an error matching <code>context.Canceled</code>.</p>
+<h2>Cancel inside the fake wait</h2>
+<p>Lesson 81 used up both attempts. Here the first failure is eligible, but the caller stops waiting before attempt two. Start with a live <a href="https://pkg.go.dev/context#WithCancel"><code>context.WithCancel</code></a> context, then call <code>cancel()</code> inside the injected wait. Return <a href="https://pkg.go.dev/context#Context"><code>ctx.Err()</code></a> from the context the wrapper actually passed in. Hard-coding <code>context.Canceled</code> would hide a bug where the wrapper gave the wait a fresh, uncancelable context.</p>
+<div class="compare">
+<section><h3>TypeScript · rejected wait</h3><pre><code>// After an eligible failure:
+await wait(signal); // abort rejects here
+return get(signal);</code></pre></section>
+<section><h3>Go · explicit early return</h3><pre><code>// After an eligible failure:
+if err := wait(ctx); err != nil {
+    return err
+}
+return get(ctx)</code></pre></section>
+</div>
+<p>The TypeScript fake can call <code>controller.abort()</code> then <a href="https://nodejs.org/api/globals.html#abortsignalthrowifaborted"><code>signal.throwIfAborted()</code></a> inside an async wait. In Go, check the returned error with <a href="https://pkg.go.dev/errors#Is"><code>errors.Is</code></a> so the test still works if the wrapper adds diagnostic context.</p>
+<h2>Practice · make the test catch a regression</h2>
+<p>Copy the standalone fixture into <code>retry_wait_test.go</code> and run <code>go test -v retry_wait_test.go</code>. The temporary-error marker stands in for the profile adapter’s typed 503; there is no HTTP exchange or real timer in this test.</p>
+<details><summary>Show the runnable Go fixture</summary>
+<pre><code id="go-fixture">package retry
+
+import (
+    "context"
+    "errors"
+    "slices"
+    "testing"
+)
+
+var errTemporary = errors.New("temporary profile failure")
+
+func retryProfile(ctx context.Context, get, wait func(context.Context) error) error {
+    err := get(ctx)
+    if !errors.Is(err, errTemporary) {
+        return err // includes nil (success)
+    }
+    if err := wait(ctx); err != nil {
+        return err
+    }
+    return get(ctx)
+}
+
+func TestCancelDuringRetryWait(t *testing.T) {
+    ctx, cancel := context.WithCancel(context.Background())
+    defer cancel()
+    var events []string
+    get := func(context.Context) error {
+        events = append(events, "get")
+        return errTemporary
+    }
+    wait := func(waitCtx context.Context) error {
+        events = append(events, "wait")
+        cancel()
+        return waitCtx.Err()
+    }
+
+    err := retryProfile(ctx, get, wait)
+    if want := []string{"get", "wait"}; !slices.Equal(events, want) {
+        t.Errorf("events = %v, want %v", events, want)
+    }
+    if !errors.Is(err, context.Canceled) {
+        t.Errorf("error = %v, want context.Canceled", err)
+    }
+}</code></pre>
+</details>
+<p>Now replace the entire <code>if err := wait(ctx)</code> block with <code>_ = wait(ctx)</code> and rerun. The extra <code>get</code> should fail the trace assertion, and the second temporary error should fail the cancellation assertion. Restore the guard and check that the test passes again.</p>
+<h2>Quick check</h2>
+<fieldset><legend>1. Where should this test call <code>cancel()</code>?</legend>
+<button type="button" data-feedback="That starts with a canceled request and can exercise an earlier stop path instead of cancellation during the wait.">Before the wrapper runs</button>
+<button type="button" data-correct="true" data-feedback="That makes the first failure happen with a live request and puts cancellation exactly between attempts.">Inside the injected wait</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The trace is <code>get → wait</code>, but the wrapper returns the original temporary error. Does the test pass?</legend>
+<button type="button" data-feedback="Stopping is only half the contract; the result must tell the caller that its cancellation stopped the retry.">Yes, the second lookup never ran</button>
+<button type="button" data-correct="true" data-feedback="Right: the trace must match and the returned error must match context.Canceled.">No, the wrapper returned the wrong error</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: inside the injected wait; no, the wrapper must report cancellation.</p></noscript>
+<footer>This test checks how the wrapper handles a cancellation error from the wait, not timer behavior or cancellation after a successful wait. Ask me if you’d like help applying the same test to your profile client.</footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+    button.addEventListener('click', () => {
+        const feedback = button.closest('fieldset').querySelector('.feedback');
+        const right = button.dataset.correct === 'true';
+        feedback.className = 'feedback ' + (right ? 'correct' : 'incorrect');
+        feedback.textContent = (right ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+}
+</script></body>
+</html>

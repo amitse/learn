@@ -20,6 +20,9 @@
 - [JSON and Go — The Go Blog](https://go.dev/blog/json)
   Canonical guide to encoding/json. Use for: marshalling/unmarshalling, struct tags, error handling with JSON.
 
+- [Go `context` package](https://pkg.go.dev/context) and [`errors.Is`](https://pkg.go.dev/errors#Is)
+  Use for: canceling request-scoped work, reading the reason with `Context.Err`, and checking cancellation through wrapped errors.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
