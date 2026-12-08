@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 82 — Check an F2L Insertion</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#f4f5fb;--muted:#c4c9d7;--accent:#ffd59a;--line:#484d61;--good:#a4edb9;--bad:#ffc2b1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}main{width:min(44rem,calc(100% - 2rem));margin:2.5rem auto 3rem}
+h1{font-size:clamp(2.25rem,8vw,3.7rem);line-height:1.04;letter-spacing:-.04em;margin:.35rem 0 .8rem}h2{font-size:1.25rem;margin:0 0 .6rem}p{margin:.6rem 0}a,code{color:var(--accent)}a{text-underline-offset:.2em}code{white-space:nowrap}
+.kicker{color:var(--accent);font-size:.8rem;letter-spacing:.09em;font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}section{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,4vw,1.5rem);margin:1rem 0}.rule{border-left:.25rem solid var(--accent);padding-left:.75rem}
+.checks{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.55rem}.checks li{border:1px solid var(--line);border-radius:.65rem;padding:.6rem}.checks strong,.checks span{display:block}.checks span{color:var(--muted);font-size:.92rem}
+.actions{display:flex;gap:.55rem;flex-wrap:wrap}button{font:inherit;color:var(--ink);background:#282d3e;border:1px solid #68728a;border-radius:.55rem;padding:.5rem .75rem;min-height:44px;cursor:pointer}button:disabled{opacity:.63;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}#feedback{min-height:1.55em}.good{color:var(--good)}.bad{color:var(--bad)}
+@media print{section{break-inside:avoid}:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#333;--accent:#523100;--line:#777;--good:#174b28;--bad:#782e17}button{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Rubik’s Cube · Lesson 82 · 5 minutes</p>
+<h1>Check an F2L insertion</h1>
+<p class="muted">A scrambled top doesn’t tell you whether your pair went in. Learn what to inspect before you make the next turn.</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Check three things, then move on</h2>
+<p>Use the verified <a href="0081-when-to-use-the-right-f2l-trigger.html">right-side case from Lesson 81</a>. After <code>R U R′</code>, keep white down, blue in front, and red on the right.</p>
+<ol>
+<li><strong>Target corner:</strong> at down-front-right, with white down, blue front, and red right.</li>
+<li><strong>Target edge:</strong> between front and right, with blue front and red right.</li>
+<li><strong>Previously solved front-left slot:</strong> its corner and edge still match their centres.</li>
+</ol>
+<p class="rule">If all three pass, continue the solve even if the top looks mixed. If any fail, pause and re-read that piece or slot; don’t repeat the trigger blindly. This is a local check, not proof that both layers are finished.</p>
+</section>
+<section aria-labelledby="try">
+<h2 id="try">Try it from a cube that won’t finish solved</h2>
+<p>Start solved with white down. Use your own front and right centre colours if they differ from the example. Turn <code>U2</code>, then <code>R U′ R′</code> to set the case. Confirm the front-left slot is still solved and the target corner and edge match Lesson 81’s starting picture.</p>
+<p>Apply <code>R U R′</code> once, then run the three checks. You should have two solved lower layers but a top layer turned halfway out of alignment: the <code>U2</code> is still there. Check the <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA move notation</a> if you’re unsure about the half-turn or primes.</p>
+</section>
+<section aria-labelledby="practice">
+<h2 id="practice">Quick quiz: Continue or pause?</h2>
+<p class="muted">Read the three observations. The upper layer is out of alignment in each example.</p>
+<div id="quiz" hidden>
+<p class="kicker" id="step" tabindex="-1"></p>
+<ul class="checks" id="checks" aria-label="Post-insertion observations"></ul>
+<div class="actions" role="group" aria-label="Choose the next action">
+<button type="button" id="continue">Continue the solve</button>
+<button type="button" id="pause">Pause and re-read</button>
+</div>
+<p id="feedback" role="status" aria-atomic="true"></p>
+<button type="button" id="next" hidden></button>
+</div>
+<noscript><p>If both target pieces match but the previously solved front-left slot no longer matches, pause and re-read that slot before turning again.</p></noscript>
+</section>
+<footer class="muted">
+<p><small><a href="https://www.cubeskills.com/tutorials/f2l">CubeSkills: First Two Layers</a> explains why the corner and edge are checked as a pair. Keep the <a href="../reference/GLOSSARY.html#f2l-post-insertion-check">three-check reference</a> handy. If one check fails on your cube, ask me what to inspect next and tell me which sticker or piece didn’t match.</small></p>
+</footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const go = el('continue'), pause = el('pause'), next = el('next'), feedback = el('feedback');
+const labels = ['Target corner', 'Target edge', 'Front-left slot'];
+const cases = [
+  {seen:['In slot: white down, blue front, red right','In slot: blue front, red right','Corner and edge match'], pass:true,
+    why:'Both target pieces match their centres and the front-left slot stayed solved. A mixed upper layer isn’t a reason to undo the insertion.'},
+  {seen:['In slot: white down, blue front, red right','In slot: blue front, red right','Previously solved; now a side sticker doesn’t match'], pass:false,
+    why:'The target pair is in, but the previously solved front-left slot no longer matches. Re-read it before making another turn.'},
+  {seen:['In slot: white down, blue front, red right','Matching edge still outside the front-right slot','Corner and edge match'], pass:false,
+    why:'The corner alone isn’t a solved slot. Locate the blue–red edge before turning again.'}
+];
+let i = 0;
+function show(moveFocus) {
+  el('step').textContent = `Position ${i + 1} of ${cases.length}`;
+  el('checks').replaceChildren(...cases[i].seen.map((text, j) => {
+    const item = document.createElement('li');
+    const label = document.createElement('strong');
+    const value = document.createElement('span');
+    label.textContent = labels[j];
+    value.textContent = text;
+    item.append(label, value);
+    return item;
+  }));
+  feedback.textContent = '';
+  feedback.className = '';
+  next.hidden = true;
+  go.disabled = pause.disabled = false;
+  if (moveFocus) el('step').focus();
+}
+function answer(choice) {
+  if (go.disabled) return;
+  const c = cases[i];
+  if (choice !== c.pass) {
+    feedback.className = 'bad';
+    feedback.textContent = c.pass ? 'Look at the three checks rather than the top layer. Which check actually fails?' : 'One of the three checks fails. Read each card again.';
+    return;
+  }
+  feedback.className = 'good';
+  feedback.textContent = 'Correct. ' + c.why;
+  next.textContent = i === cases.length - 1 ? 'Restart quiz' : 'Next position';
+  next.hidden = false;
+  next.focus();
+  go.disabled = pause.disabled = true;
+}
+go.addEventListener('click', () => answer(true));
+pause.addEventListener('click', () => answer(false));
+next.addEventListener('click', () => { i = (i + 1) % cases.length; show(true); });
+el('quiz').hidden = false;
+show(false);
+</script>
+</body>
+</html>

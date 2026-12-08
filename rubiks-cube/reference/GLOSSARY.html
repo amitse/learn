@@ -37,6 +37,8 @@
     border-radius: 50%; vertical-align: middle; margin-right: 3px;
   }
   .updated { color: var(--muted); font-size: 0.78rem; margin-top: 2rem; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; gap: .35rem; } dt { white-space: normal; justify-self: start; margin-top: .55rem; } }
+  @media print { :root { --bg:#fff; --surface2:#fff; --border:#aaa; --text:#111; --muted:#444; --white:#111; } dt { color:#432b13; } dl { display:block; } dt { width:fit-content; white-space:normal; break-after:avoid; } dd { margin-bottom:.5rem; } h2 { break-after:avoid; } }
 </style>
 </head>
 <body>
@@ -630,6 +632,10 @@
   <dt>UB (up-back)</dt><dd>The top-layer edge position at the intersection of the Up and Back faces, opposite UF.</dd>
   <dt>Right F2L insertion check</dt><dd>With white down and the front-right slot unsolved, check the target corner at UFR (white faces right; front sticker matches the front centre) and its matching edge at UB (up sticker matches the front centre; back sticker matches the right centre). In a solve, use <code>R U R′</code> once for this case and verify the slot. In a read-only drill, observe without turning.</dd>
 </dl>
-<p class="updated">Updated 2026-12-06 · Lesson 81</p>
+<h2 id="f2l-post-insertion-check">After an F2L Insertion</h2>
+<dl>
+  <dt>Post-insertion check</dt><dd>Before the next turn, confirm that the inserted corner and edge match all of their centres and that one previously solved neighbouring slot is still solved. In Lesson 82, check front-right corner → front-right edge → front-left slot. If anything fails, re-read it. A mixed top does not fail this local check.</dd>
+</dl>
+<p class="updated">Updated 2026-12-08 · Lesson 82</p>
 </body>
 </html>

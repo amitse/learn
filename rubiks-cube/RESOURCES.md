@@ -20,6 +20,9 @@
 - [CubeSkills — F2L](https://www.cubeskills.com/tutorials/f2l)
   Video module explaining how F2L solves a bottom-layer corner and a middle-layer edge together, with illustrated case walkthroughs.
 
+- [World Cube Association — Article 12: Notation](https://www.worldcubeassociation.org/regulations/#12a)
+  Official reference for face turns, primes, and half-turns used in reproducible practice setups.
+
 ## Wisdom (Communities)
 
 - [r/Cubers](https://reddit.com/r/Cubers)
