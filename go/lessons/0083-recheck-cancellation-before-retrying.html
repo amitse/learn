@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0083 — Recheck Cancellation Before Retrying</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#edf1ff;--muted:#bbc6d9;--accent:#83e7cf;--line:#42495e;--wrong:#ffc1ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:63rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}header{padding:1rem 0}h1,h2,h3{line-height:1.2}h1{font-size:clamp(2rem,6vw,3.7rem);max-width:20ch;margin:.4rem 0}h2{margin-top:2rem}.eyebrow{color:var(--accent);font-size:.8rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.lede,nav,footer{color:var(--muted)}.card,pre,details,fieldset{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{margin:0;overflow:auto;font-size:.87rem;line-height:1.5}details pre{margin-top:.8rem;background:var(--bg)}summary{font-weight:700}fieldset{min-width:0;margin:1rem 0}button,summary{cursor:pointer}button{background:var(--bg);color:var(--ink);font:inherit;text-align:left;border:1px solid var(--line);border-radius:.45rem;margin:.2rem;padding:.5rem .75rem}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.45rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#444;--accent:#075c52;--wrong:#900;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="0082-test-cancellation-during-retry-wait.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#pre-retry-cancellation-check">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0083 · 7 minutes</p><h1>Recheck Cancellation Before Retrying</h1><p class="lede">Keep your HTTP server’s profile client from starting a second lookup when the retry wait returns successfully but the request is already canceled.</p></header>
+<p class="card"><strong>Today’s win:</strong> Put one <code>ctx.Err()</code> check between the successful wait and the next call. Prove it makes a difference without a real timer or network.</p>
+<h2>A successful wait doesn’t mean the request is still live</h2>
+<p>Lesson 82 handled <em>the wait returning a cancellation error</em>. Now picture the delay finishing normally and the caller canceling before your wrapper can retry. A <code>nil</code> wait result only tells you how the wait finished. <a href="https://pkg.go.dev/context#Context"><code>ctx.Err()</code></a> tells you whether the request has been canceled or its deadline has expired by the time you check.</p>
+<div class="compare">
+<section><h3>TypeScript · throw before the call</h3><pre><code>// After an eligible first failure:
+await wait(signal);
+signal.throwIfAborted();
+return get(signal);</code></pre></section>
+<section><h3>Go · return before the call</h3><pre><code>// After an eligible first failure:
+if err := wait(ctx); err != nil {
+    return err
+}
+if err := ctx.Err(); err != nil {
+    return err
+}
+return get(ctx)</code></pre></section>
+</div>
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted"><code>signal.throwIfAborted()</code></a> throws the abort reason; Go returns the context error explicitly. Neither check is atomic with the next call: cancellation can still happen after the check. Keep passing <code>ctx</code> into <code>get</code> and attach it to the outbound request with <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a> so it can govern the HTTP exchange itself.</p>
+<h2>Practice · cancel, but return <code>nil</code></h2>
+<p>Copy the fixture into <code>retry_boundary_test.go</code> and run <code>go test -v retry_boundary_test.go</code>. The fake wait cancels the request but returns <code>nil</code> to model a wait that completed successfully just before cancellation. The test isolates the wrapper; it does not need to reproduce real timing.</p>
+<details><summary>Show the runnable Go fixture</summary>
+<pre><code id="go-fixture">package retry
+
+import (
+    "context"
+    "errors"
+    "testing"
+)
+
+var errTemporary = errors.New("temporary profile failure")
+
+func retryProfile(ctx context.Context, get, wait func(context.Context) error) error {
+    err := get(ctx)
+    if !errors.Is(err, errTemporary) {
+        return err
+    }
+    if err := wait(ctx); err != nil {
+        return err
+    }
+    if err := ctx.Err(); err != nil {
+        return err
+    }
+    return get(ctx)
+}
+
+func TestCancelBeforeRetry(t *testing.T) {
+    ctx, cancel := context.WithCancel(context.Background())
+    defer cancel()
+    calls := 0
+    get := func(context.Context) error {
+        calls++
+        if calls == 1 {
+            return errTemporary
+        }
+        return nil
+    }
+    wait := func(context.Context) error {
+        cancel()
+        return nil
+    }
+
+    err := retryProfile(ctx, get, wait)
+    if calls != 1 {
+        t.Errorf("get calls = %d, want 1", calls)
+    }
+    if !errors.Is(err, context.Canceled) {
+        t.Errorf("error = %v, want context.Canceled", err)
+    }
+}</code></pre>
+</details>
+<p>Now delete only the <code>ctx.Err()</code> block and rerun. You should see <strong>two calls and a <code>nil</code> result</strong> instead of one call and <code>context.Canceled</code>. Restore the block to get back to green. The error assertion uses <a href="https://pkg.go.dev/errors#Is"><code>errors.Is</code></a> to check error identity.</p>
+<h2>Quick check</h2>
+<fieldset><legend>1. Which fake wait makes this test require the new guard?</legend>
+<button type="button" data-feedback="The wait-error branch would catch that already, even if the new guard were missing.">Cancel and return <code>ctx.Err()</code></button>
+<button type="button" data-correct="true" data-feedback="The nil result gets past the wait-error branch, so only the next context check can stop the retry at this point.">Cancel and return <code>nil</code></button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The check returns <code>nil</code>. Can the retry use <code>context.Background()</code> now?</legend>
+<button type="button" data-feedback="A nil result is only a snapshot. Using Background would detach the retry from the caller’s cancellation and deadline.">Yes, the request was live at the check</button>
+<button type="button" data-correct="true" data-feedback="Keep the same request context: cancellation can still happen after the check, including while the HTTP call is in flight.">No, keep passing the request context</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: cancel and return <code>nil</code>; keep passing the request context.</p></noscript>
+<footer>Ask me if you’d like help finding where this check belongs in your own Go HTTP client.</footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+    button.addEventListener('click', () => {
+        const feedback = button.closest('fieldset').querySelector('.feedback');
+        const right = button.dataset.correct === 'true';
+        feedback.className = 'feedback ' + (right ? 'correct' : 'incorrect');
+        feedback.textContent = (right ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+}
+</script></body>
+</html>

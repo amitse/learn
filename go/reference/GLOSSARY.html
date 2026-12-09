@@ -52,7 +52,13 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="retry-wait-cancellation">Retry Wait Cancellation (Lesson 82) <span class="new-badge">new</span></h2>
+<h2 id="pre-retry-cancellation-check">Pre-Retry Cancellation Check (Lesson 83) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>pre-retry cancellation check</td><td><code>signal.throwIfAborted()</code> immediately after <code>await wait(signal)</code></td><td>Check <code>ctx.Err()</code> after the wait returns <code>nil</code>; return a non-nil context error instead of starting the retry. Keep passing the same context to the next request in case cancellation happens later.</td></tr>
+</table>
+
+<h2 id="retry-wait-cancellation">Retry Wait Cancellation (Lesson 82)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>retry wait cancellation</td><td>abort-aware delay rejects before the second fetch</td><td>The request is canceled after an eligible failure but before the retry. Test by calling <code>cancel()</code> inside the injected wait and returning its <code>ctx.Err()</code>. Expect <code>get → wait</code> and a returned error matching <code>context.Canceled</code>; there must be no second <code>get</code>.</td></tr>

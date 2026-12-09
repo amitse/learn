@@ -23,6 +23,9 @@
 - [Go `context` package](https://pkg.go.dev/context) and [`errors.Is`](https://pkg.go.dev/errors#Is)
   Use for: canceling request-scoped work, reading the reason with `Context.Err`, and checking cancellation through wrapped errors.
 
+- [MDN: `AbortSignal.throwIfAborted()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted)
+  Use for: comparing an explicit TypeScript abort check with Go’s `Context.Err` before starting the next operation.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
