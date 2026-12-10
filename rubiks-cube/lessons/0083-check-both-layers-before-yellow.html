@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 83 — Check Both Layers Before Yellow</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#f4f5fb;--muted:#c5ccda;--accent:#fbdb84;--line:#42495e;--good:#a8edbe;--bad:#ffbdab}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}main{width:min(44rem,calc(100% - 2rem));margin:2.4rem auto 3rem}h1{font-size:clamp(2.15rem,8vw,3.65rem);line-height:1.04;letter-spacing:-.045em;margin:.4rem 0 .85rem}h2{font-size:1.22rem;margin:0 0 .55rem}p{margin:.55rem 0}a,code{color:var(--accent)}a{text-underline-offset:.2em}code{white-space:nowrap}.label{font-size:.78rem;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);font-weight:750}.muted{color:var(--muted)}section{padding:clamp(1rem,4vw,1.55rem);margin:1rem 0;background:var(--surface);border:1px solid var(--line);border-radius:1rem}.rule{border-left:3px solid var(--accent);padding-left:.8rem}
+.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.8rem 0}@media(max-width:480px){.panels{grid-template-columns:repeat(2,1fr)}}.face{margin:0;text-align:center;border:1px solid var(--line);border-radius:.7rem;padding:.55rem .35rem}.face figcaption{font-weight:700}.stickers{display:grid;grid-template-columns:repeat(3,1fr);gap:.24rem;width:min(100%,6.5rem);margin:.35rem auto}.tile{display:grid;place-items:center;aspect-ratio:1;border-radius:.28rem;font-size:.84rem;font-weight:800;color:#141720}.centre{border:2px solid #181c25;outline:1px solid #f4f5fb;outline-offset:-1px}.B{background:#91b7ff}.R{background:#fa939a}.G{background:#91d5a1}.O{background:#ffbb82}.Y{background:#fae082}.W{background:#f3f3f5}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap}button{min-height:44px;font:inherit;padding:.5rem .75rem;border-radius:.55rem;border:1px solid #78839a;background:#282e40;color:var(--ink);cursor:pointer}button:disabled{opacity:.62;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}#feedback{min-height:1.55em}.good{color:var(--good)}.bad{color:var(--bad)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#151515;--muted:#333;--accent:#594318;--line:#999;--good:#205332;--bad:#782819}section{break-inside:avoid}button{display:none}.tile{border:1px solid #777}.centre{border:2px solid #111}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="label">Rubik’s Cube · Lesson 83 · 5 minutes</p>
+<h1>Check both layers before yellow</h1>
+<p class="muted">The front-right pair is in. Can you leave the first two layers and start the yellow cross?</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Sweep the whole cube, not just the last slot</h2>
+<p><a href="0082-check-an-f2l-insertion.html">Lesson 82’s insertion check</a> tells you whether one pair went in and one neighbouring slot survived. Before moving to the last layer, check the whole cube:</p>
+<ol>
+<li><strong>Look underneath:</strong> the down face should be all white.</li>
+<li><strong>Look all the way around:</strong> front → right → back → left. On each side, all six stickers in the <strong>middle and bottom rows</strong> must match that side’s centre. Turn the <em>whole cube</em> in your hands to look around, not a layer.</li>
+</ol>
+<p class="rule">If everything matches, move on to the <a href="0005-yellow-cross.html">yellow-cross check</a>. If something doesn’t match, stay in the first two layers and identify the unfinished piece. Ignore the top row and the up face for this decision.</p>
+<p class="muted"><small><a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/">Ruwix’s beginner guide</a> puts the second-layer solve before the yellow cross; <a href="https://www.cubeskills.com/tutorials/f2l">CubeSkills’ F2L module</a> shows how corners and edges complete these layers together.</small></p>
+</section>
+<section aria-labelledby="practice">
+<h2 id="practice">Try the sweep on three positions</h2>
+<p>The cards show only each side’s lower two rows. The centre is outlined; sticker letters stand for blue, red, green, orange, yellow and white.</p>
+<div id="quiz" hidden>
+<p class="label" id="step" tabindex="-1"></p>
+<p id="down"></p>
+<div class="panels" id="panels" role="group" aria-label="Lower rows of the four side faces"></div>
+<div class="controls" role="group" aria-label="What should you do next?">
+<button type="button" id="advance">Go to the yellow-cross check</button>
+<button type="button" id="stay">Stay in the first two layers</button>
+</div>
+<p id="feedback" role="status" aria-atomic="true"></p>
+<button type="button" id="next" hidden></button>
+</div>
+<noscript><p>Try this: the front and left rows match, but a yellow sticker sits in the right face’s middle row. Stay in the first two layers; the matching front is not enough.</p></noscript>
+</section>
+<section aria-labelledby="cube">
+<h2 id="cube">Try it on your cube</h2>
+<p>Start solved with white down. Hold the same front and right throughout the turns. Do <code>U2</code>, then <code>B U′ B′</code>. The front side’s lower rows still match; look underneath and at the back and right before deciding whether to move on.</p>
+<details><summary>Check what you should see</summary><p>The back-right slot is unfinished. Now do <code>B U B′</code> in the original hold and sweep again. Both lower layers now pass even though the top row on each side is still offset by <code>U2</code>.</p></details>
+<p class="muted"><small><a href="https://www.worldcubeassociation.org/regulations/#12a">WCA move notation</a>: read the direction of a <code>B</code> turn as if facing the back directly.</small></p>
+</section>
+<footer class="muted"><p><small>Keep the <a href="../reference/GLOSSARY.html#first-two-layers-sweep">two-layer sweep reference</a> handy. If one sticker fails the sweep, tell me its face, row and colour and ask which piece to inspect next.</small></p></footer>
+</main>
+<script>
+'use strict';
+const positions = [
+  {rows:['BBBBBB','RRYRRY','OGGOGG','OOOOOO'], white:false, success:false,
+   why:'The front looks good, but the right and back lower rows show the unfinished back-right slot. The white face also has a mismatch.'},
+  {rows:['BBBBBB','RRRRRR','GGGGGG','OOOOOO'], white:true, success:true,
+   why:'The down face is all white and every side’s lower two rows match its centre. A misaligned top row doesn’t change that.'},
+  {rows:['BBYBBY','GRRGRR','GGGGGG','OOOOOO'], white:false, success:false,
+   why:'The back and left match, but the front and right show that the front-right slot is still unfinished.'}
+];
+const faces = ['Front','Right','Back','Left'];
+const names = {B:'blue', R:'red', G:'green', O:'orange', W:'white', Y:'yellow'};
+const el = id => document.getElementById(id);
+const advance = el('advance'), stay = el('stay'), next = el('next'), feedback = el('feedback');
+let i = 0;
+function render(focus) {
+  const p = positions[i];
+  el('step').textContent = `Position ${i + 1} of ${positions.length}`;
+  el('down').textContent = p.white ? 'Down face: all nine stickers are white.' : 'Down face: one corner sticker is not white.';
+  el('panels').replaceChildren(...p.rows.map((row, j) => {
+    const panel = document.createElement('figure');
+    panel.className = 'face';
+    const title = document.createElement('figcaption');
+    title.textContent = faces[j];
+    const description = document.createElement('span');
+    description.className = 'sr-only';
+    const read = s => [...s].map(c => names[c]).join(', ');
+    description.textContent = `Centre: ${names[row[1]]}. Middle row: ${read(row.slice(0, 3))}. Bottom row: ${read(row.slice(3))}.`;
+    const grid = document.createElement('div');
+    grid.className = 'stickers';
+    grid.setAttribute('aria-hidden', 'true');
+    [...row].forEach((colour, k) => {
+      const tile = document.createElement('span');
+      tile.className = 'tile ' + colour + (k === 1 ? ' centre' : '');
+      tile.textContent = colour;
+      grid.append(tile);
+    });
+    panel.append(title, description, grid);
+    return panel;
+  }));
+  feedback.textContent = '';
+  feedback.className = '';
+  next.hidden = true;
+  advance.disabled = stay.disabled = false;
+  if (focus) el('step').focus();
+}
+function answer(choice) {
+  const p = positions[i];
+  if (choice !== p.success) {
+    feedback.className = 'bad';
+    feedback.textContent = p.success ? 'Look for an actual mismatch below the top row. Is there one?' : 'Look beyond the matching sides. Compare each lower row against its own centre.';
+    return;
+  }
+  feedback.className = 'good';
+  feedback.textContent = 'Correct. ' + p.why;
+  next.textContent = i === positions.length - 1 ? 'Restart quiz' : 'Next position';
+  next.hidden = false;
+  next.focus();
+  advance.disabled = stay.disabled = true;
+}
+advance.addEventListener('click', () => answer(true));
+stay.addEventListener('click', () => answer(false));
+next.addEventListener('click', () => { i = (i + 1) % positions.length; render(true); });
+render(false);
+el('quiz').hidden = false;
+</script>
+</body>
+</html>
