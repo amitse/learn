@@ -52,7 +52,13 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="pre-retry-cancellation-check">Pre-Retry Cancellation Check (Lesson 83) <span class="new-badge">new</span></h2>
+<h2 id="in-flight-retry-cancellation">In-Flight Retry Cancellation (Lesson 84) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>in-flight retry cancellation</td><td>aborting the same signal passed to the second <code>fetch</code></td><td>Caller cancellation after the second HTTP attempt has started. Attach the original context to that request; test by waiting for a second-attempt arrival signal, then canceling and checking <code>errors.Is(err, context.Canceled)</code>.</td></tr>
+</table>
+
+<h2 id="pre-retry-cancellation-check">Pre-Retry Cancellation Check (Lesson 83)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>pre-retry cancellation check</td><td><code>signal.throwIfAborted()</code> immediately after <code>await wait(signal)</code></td><td>Check <code>ctx.Err()</code> after the wait returns <code>nil</code>; return a non-nil context error instead of starting the retry. Keep passing the same context to the next request in case cancellation happens later.</td></tr>

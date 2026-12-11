@@ -26,6 +26,12 @@
 - [MDN: `AbortSignal.throwIfAborted()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted)
   Use for: comparing an explicit TypeScript abort check with Go’s `Context.Err` before starting the next operation.
 
+- [Go: `http.NewRequestWithContext`](https://pkg.go.dev/net/http#NewRequestWithContext) and [`httptest.NewServer`](https://pkg.go.dev/net/http/httptest#NewServer)
+  Use for: attaching a caller context to an outbound HTTP exchange and verifying cancellation against a local test server.
+
+- [MDN: Using Fetch — Canceling a request](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#canceling_a_request)
+  Use for: comparing a Go request context to the signal passed to `fetch`.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

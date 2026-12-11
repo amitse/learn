@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0084 — Test Cancellation During the Retry</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#eef1fc;--muted:#b9c3d6;--accent:#8debd0;--line:#434b62;--wrong:#ffc2ac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}header{padding:1.75rem 0 .4rem}h1,h2,h3{line-height:1.15}h1{font-size:clamp(2.2rem,6vw,4rem);max-width:19ch;margin:.4rem 0}h2{margin-top:2rem}.eyebrow{color:var(--accent);font-size:.8rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.lede,nav,footer{color:var(--muted)}.card,pre,details,fieldset{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{margin:0;overflow:auto;font-size:.88rem;line-height:1.5}details pre{margin-top:.8rem;background:var(--bg)}summary{font-weight:700}fieldset{min-width:0;margin:1rem 0}button,summary{cursor:pointer}button{background:var(--bg);color:var(--ink);font:inherit;text-align:left;border:1px solid var(--line);border-radius:.45rem;margin:.2rem;padding:.5rem .75rem}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.6em;margin:.45rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#444;--accent:#075c52;--wrong:#900;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav><a href="../../index.html">Daily Learning</a> · <a href="0083-recheck-cancellation-before-retrying.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#in-flight-retry-cancellation">Go glossary</a></nav>
+<header><p class="eyebrow">Go · Lesson 0084 · 8 minutes</p><h1>Test Cancellation During the Retry</h1><p class="lede">Prove your Go server’s outbound client stops waiting when the caller cancels an already-started retry.</p></header>
+<p class="card"><strong>Today’s win:</strong> Wait until your test server sees attempt two, then cancel. If the retry dropped the caller’s context, your test will catch it.</p>
+<h2>Cancel after the second request arrives</h2>
+<p>Lesson 83 checked <code>ctx.Err()</code> just before retrying. That check can’t catch cancellation that happens later. Attach the same caller context to the second request: <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a> makes it control the HTTP exchange, including the wait for response headers.</p>
+<div class="compare">
+<section><h3>TypeScript · pass the same signal</h3><pre><code>// Second attempt, after an eligible 503:
+return fetch(url, { signal });</code></pre></section>
+<section><h3>Go · attach the same context</h3><pre><code>// Make the request for this attempt:
+req, err := http.NewRequestWithContext(
+    ctx, http.MethodGet, url, nil,
+)
+if err != nil {
+    return nil, err
+}
+return client.Do(req)</code></pre></section>
+</div>
+<p>The caller’s <a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#canceling_a_request"><code>AbortController.abort()</code></a> plays the same role as Go’s <a href="https://pkg.go.dev/context#WithCancel"><code>cancel()</code></a>. In both cases the outbound call must use the caller’s signal, not a fresh one.</p>
+<h2>Try it · prove the test catches a detached retry</h2>
+<ol>
+<li>Copy the fixture into <code>retry_cancel_test.go</code> and run <code>go test -v retry_cancel_test.go</code>. The <a href="https://pkg.go.dev/net/http/httptest#NewServer">local test server</a> returns 503 on the first attempt and holds back the response on the second.</li>
+<li>Change only the last line of <code>retryOnce</code> to <code>return get(context.Background())</code> and rerun. The test should fail with “retry did not return after cancellation.” Restore <code>get(ctx)</code> and rerun to see it pass.</li>
+</ol>
+<p>The channel establishes <em>when</em> to cancel; the timeouts only prevent a broken test from hanging. The assertion uses <a href="https://pkg.go.dev/errors#Is"><code>errors.Is</code></a> because the HTTP client can wrap the cancellation error.</p>
+<details><summary>Show runnable Go fixture</summary>
+<pre><code id="go-fixture">package retry
+
+import (
+    "context"
+    "errors"
+    "net/http"
+    "net/http/httptest"
+    "sync/atomic"
+    "testing"
+    "time"
+)
+
+var errUnavailable = errors.New("profile service returned 503")
+
+// The fixture skips delay to isolate cancellation during attempt two.
+func retryOnce(ctx context.Context, get func(context.Context) error) error {
+    err := get(ctx)
+    if !errors.Is(err, errUnavailable) {
+        return err
+    }
+    if err := ctx.Err(); err != nil {
+        return err
+    }
+    return get(ctx)
+}
+
+func TestCancelInFlightRetry(t *testing.T) {
+    var attempts atomic.Int32
+    secondStarted := make(chan struct{})
+    release := make(chan struct{})
+    upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        switch attempts.Add(1) {
+        case 1:
+            w.WriteHeader(http.StatusServiceUnavailable)
+        case 2:
+            close(secondStarted)
+            select {
+            case &lt;-r.Context().Done():
+            case &lt;-release:
+            }
+        default:
+            w.WriteHeader(http.StatusInternalServerError)
+        }
+    }))
+    defer upstream.Close()
+    defer close(release) // Runs before Close, even if the retry lost its context.
+
+    get := func(ctx context.Context) error {
+        req, err := http.NewRequestWithContext(ctx, http.MethodGet, upstream.URL, nil)
+        if err != nil {
+            return err
+        }
+        res, err := upstream.Client().Do(req)
+        if err != nil {
+            return err
+        }
+        defer res.Body.Close()
+        if res.StatusCode == http.StatusServiceUnavailable {
+            return errUnavailable
+        }
+        return nil
+    }
+
+    ctx, cancel := context.WithCancel(context.Background())
+    defer cancel()
+    done := make(chan error, 1)
+    go func() { done &lt;- retryOnce(ctx, get) }()
+
+    select {
+    case &lt;-secondStarted:
+        cancel()
+    case err := &lt;-done:
+        t.Fatalf("lookup returned before its retry arrived: %v", err)
+    case &lt;-time.After(3 * time.Second):
+        t.Fatal("second request never arrived")
+    }
+
+    select {
+    case err := &lt;-done:
+        if !errors.Is(err, context.Canceled) {
+            t.Fatalf("error = %v, want context.Canceled", err)
+        }
+    case &lt;-time.After(3 * time.Second):
+        t.Fatal("retry did not return after cancellation")
+    }
+}</code></pre>
+</details>
+<h2>Quick check</h2>
+<fieldset><legend>1. What proves you’re testing an in-flight retry?</legend>
+<button type="button" data-feedback="The guard might stop the retry before a second HTTP request even starts.">Cancel as soon as the first attempt returns 503</button>
+<button type="button" data-correct="true" data-feedback="The arrival signal means attempt two has started and the test server is still holding back its response.">Wait for the server to signal that the second request arrived</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The guard saw a live context. Is <code>context.Background()</code> safe for attempt two?</legend>
+<button type="button" data-feedback="The check can't see future cancellation. A background context doesn't carry the caller's cancel signal.">Yes, the check already passed</button>
+<button type="button" data-correct="true" data-feedback="The original context keeps the exchange attached to the caller after the guard has run.">No, keep the caller’s context attached</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: wait for the second request to arrive; keep the caller’s context attached.</p></noscript>
+<footer>Ask me if you want to trace the caller’s context through your own Go handler and retry client.</footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+    button.addEventListener('click', () => {
+        const feedback = button.closest('fieldset').querySelector('.feedback');
+        const right = button.dataset.correct === 'true';
+        feedback.className = 'feedback ' + (right ? 'correct' : 'incorrect');
+        feedback.textContent = (right ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+}
+</script></body>
+</html>
