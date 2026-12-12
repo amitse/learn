@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0084 — Read the Yellow Edge Pattern</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f0f1f7; --muted:#b7bfd3; --line:#42485d; --accent:#ffda70; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.6 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2.5rem 1rem 3rem; }
+header { border-bottom:1px solid var(--line); margin-bottom:1.25rem; }
+h1 { font-size:clamp(2rem,7vw,3rem); line-height:1.06; margin:.35rem 0 .75rem; letter-spacing:-.04em; }
+h2 { font-size:1.23rem; margin-top:0; }
+p { margin:.6rem 0; }
+a { color:var(--accent); text-underline-offset:.2em; }
+.eyebrow { color:var(--accent); text-transform:uppercase; font-weight:700; font-size:.78rem; letter-spacing:.14em; }
+.muted { color:var(--muted); }
+section { background:var(--surface); padding:1.15rem; border:1px solid var(--line); border-radius:1rem; margin-bottom:1rem; }
+dl { display:grid; grid-template-columns:auto 1fr; gap:.3rem .9rem; margin:.8rem 0 0; }
+dt { font-weight:700; } dd { margin:0; }
+.board { border-spacing:.35rem; margin:.6rem auto; }
+.board td { width:3.35rem; height:3.35rem; border:1px solid var(--line); border-radius:.45rem; text-align:center; font-weight:800; }
+.board .yellow { background:var(--accent); color:#231a00; }
+.board .other { background:#272c3e; color:var(--text); }
+.legend { text-align:center; font-size:.88rem; }
+.choices { display:grid; grid-template-columns:repeat(2,1fr); gap:.5rem; margin:.9rem 0; }
+button { min-height:2.75rem; border:1px solid #6f7898; border-radius:.5rem; background:#252b3e; color:var(--text); padding:.45rem .7rem; font:inherit; cursor:pointer; }
+button:hover { border-color:var(--accent); } button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+button[aria-disabled="true"] { opacity:.62; cursor:default; }
+#feedback { min-height:3.3em; font-weight:600; }
+[data-result="correct"] { color:#b5edbf; } [data-result="retry"] { color:#ffcbab; }
+#next { background:var(--accent); color:#231a00; font-weight:700; border-color:transparent; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Rubik’s Cube · Lesson 0084 · 4 minutes</p>
+    <h1>Read the Yellow Edge Pattern</h1>
+    <p class="muted">Name the case before turning. That’s how you choose the next step in a repeatable solve instead of trying an algorithm at random.</p>
+  </header>
+  <section aria-labelledby="rule">
+    <h2 id="rule">Scan the four side-middle squares</h2>
+    <p>Once <a href="0083-check-both-layers-before-yellow.html">both lower layers pass the sweep</a>, keep yellow up. Look straight down and check the squares just above, right of, below and left of the centre. Those are the four <strong>edge stickers</strong> on the up face.</p>
+    <p>Count only yellow on those four squares. Ignore the centre, all four corners, and whether an edge’s side sticker matches the side centre. <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/step-4-yellow-cross/">Ruwix’s yellow-cross guide</a> shows these same four cases.</p>
+    <dl>
+      <dt>Dot</dt><dd>No yellow edges face up.</dd>
+      <dt>L-shape</dt><dd>Two face up on neighbouring sides of the centre.</dd>
+      <dt>Bar</dt><dd>Two face up on opposite sides of the centre.</dd>
+      <dt>Cross</dt><dd>All four face up. The yellow-cross step is done.</dd>
+    </dl>
+    <p class="muted">Example: yellow edges at the top and right make an L-shape; at the top and bottom they make a bar. Turning the view doesn’t change the case.</p>
+  </section>
+  <section aria-labelledby="practice">
+    <h2 id="practice" tabindex="-1">Call the case</h2>
+    <noscript><p>Enable JavaScript for the instant-feedback drill, or practise the scan on your cube.</p></noscript>
+    <div id="quiz" hidden>
+      <p class="muted" id="progress"></p>
+      <table class="board" id="board" aria-label="Up face, read from top left to bottom right"><tbody></tbody></table>
+      <p class="legend muted">Y = yellow sticker · — = other colour</p>
+      <div class="choices" aria-label="Choose an edge pattern" role="group">
+        <button type="button" data-case="dot">Dot</button>
+        <button type="button" data-case="el">L-shape</button>
+        <button type="button" data-case="bar">Bar</button>
+        <button type="button" data-case="cross">Cross</button>
+      </div>
+      <p id="feedback" role="status" aria-atomic="true"></p>
+      <button id="next" type="button" hidden>Next pattern</button>
+    </div>
+  </section>
+  <p>On your next solve, pause after the lower-layer check and say the case aloud with no turns. If you’re unsure, send me which of the four edge positions show yellow and I’ll check your read.</p>
+  <p class="muted"><a href="../reference/GLOSSARY.html#yellow-edge-read">Glossary: yellow edge pattern</a></p>
+</main>
+<script>
+'use strict';
+const rounds = [
+  { yellow:[0,1,7,8], answer:'bar', explanation:'The top and bottom edges are opposite. The bar is vertical in this view.' },
+  { yellow:[2,5,7,8], answer:'el', explanation:'The right and bottom edges are neighbours. The yellow corners don’t count.' },
+  { yellow:[0,2,6,8], answer:'dot', explanation:'There’s yellow at every corner, but at none of the four edge positions.' },
+  { yellow:[1,3,5,7], answer:'cross', explanation:'All four edge positions show yellow. The non-yellow corners don’t stop this from being a cross.' }
+];
+const quiz = document.querySelector('#quiz');
+const board = document.querySelector('#board tbody');
+const progress = document.querySelector('#progress');
+const feedback = document.querySelector('#feedback');
+const next = document.querySelector('#next');
+const heading = document.querySelector('#practice');
+const answers = [...document.querySelectorAll('[data-case]')];
+const positions = ['Top left','Top middle','Top right','Middle left','Centre','Middle right','Bottom left','Bottom middle','Bottom right'];
+let round = 0;
+let answered = false;
+function render() {
+  answered = false;
+  progress.textContent = `Pattern ${round + 1} of ${rounds.length}`;
+  feedback.textContent = '';
+  delete feedback.dataset.result;
+  next.hidden = true;
+  answers.forEach(button => button.removeAttribute('aria-disabled'));
+  board.replaceChildren();
+  for (let i = 0; i < positions.length; i++) {
+    const yellow = i === 4 || rounds[round].yellow.includes(i);
+    if (i % 3 === 0) board.insertRow();
+    const cell = board.rows[board.rows.length - 1].insertCell();
+    cell.className = yellow ? 'yellow' : 'other';
+    cell.textContent = yellow ? 'Y' : '—';
+    cell.setAttribute('aria-label', `${positions[i]}: ${yellow ? 'yellow' : 'not yellow'}`);
+  }
+}
+answers.forEach(button => button.addEventListener('click', () => {
+  if (answered) return;
+  const pattern = rounds[round];
+  if (button.dataset.case !== pattern.answer) {
+    feedback.dataset.result = 'retry';
+    feedback.textContent = 'Try again: check only the top-middle, middle-left, middle-right and bottom-middle squares. If two are yellow, are they opposite or neighbours?';
+    return;
+  }
+  answered = true;
+  answers.forEach(choice => choice.setAttribute('aria-disabled', 'true'));
+  feedback.dataset.result = 'correct';
+  const last = round === rounds.length - 1;
+  feedback.textContent = `Correct. ${pattern.explanation}${last ? ' You’ve named all four cases.' : ''}`;
+  next.textContent = last ? 'Restart drill' : 'Next pattern';
+  next.hidden = false;
+}));
+next.addEventListener('click', () => {
+  round = (round + 1) % rounds.length;
+  render();
+  heading.focus();
+});
+render();
+quiz.hidden = false;
+</script>
+</body>
+</html>
