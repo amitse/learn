@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0085 — Share One Deadline Across Retries</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#eef1fc;--muted:#bbc4d6;--accent:#8debd0;--line:#424b60;--wrong:#ffc2ac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:64rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}header{padding:1.5rem 0 .5rem}h1,h2,h3{line-height:1.12}h1{font-size:clamp(2.25rem,6vw,4rem);max-width:19ch;margin:.3rem 0 .7rem}h2{margin-top:2rem}.label{color:var(--accent);font-size:.8rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.lede,nav,footer{color:var(--muted)}.card,pre,fieldset{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{margin:0;overflow:auto;font-size:.88rem;line-height:1.55}fieldset{min-width:0;margin:1.2rem 0}legend{font-weight:650;padding:0 .35rem}button{background:var(--bg);color:var(--ink);font:inherit;text-align:left;border:1px solid var(--line);border-radius:.45rem;margin:.2rem;padding:.5rem .75rem;cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.65em;margin:.55rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}@media(max-width:44rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#444;--accent:#075c52;--wrong:#900;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav aria-label="Lesson navigation"><a href="../../index.html">Daily Learning</a> · <a href="0084-test-cancellation-during-the-retry.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#retry-deadline-budget">Go glossary</a></nav>
+<header><p class="label">Go · Lesson 0085 · 5 minutes</p><h1>Share One Deadline Across Retries</h1><p class="lede">Give your Go server’s profile lookup one time budget for both attempts and the wait between them.</p></header>
+<p class="card"><strong>Rule:</strong> Start the timer once, before attempt one. Pass the same child context to attempt one, the cancellable wait, and attempt two.</p>
+<h2>Put the timeout around the whole lookup</h2>
+<p><a href="0084-test-cancellation-during-the-retry.html">Lesson 84</a> kept the caller’s cancellation attached to the retry. Now derive a child with <a href="https://pkg.go.dev/context#WithTimeout"><code>context.WithTimeout</code></a> outside the retry helper. It sets a fixed deadline relative to creation time and <a href="https://pkg.go.dev/context#WithDeadline">doesn’t extend an earlier parent deadline</a>. In the Go excerpt, <code>retryOnce</code> runs both HTTP attempts and the wait using the context it receives.</p>
+<div class="compare">
+<section><h3>TypeScript · one signal</h3><pre><code>// Inside the profile lookup:
+const signal = AbortSignal.any([
+  callerSignal,
+  AbortSignal.timeout(300),
+]);
+return retryOnce(signal);</code></pre></section>
+<section><h3>Go · one child context</h3><pre><code>// Inside the profile lookup:
+ctx, cancel := context.WithTimeout(
+    parent, 300*time.Millisecond,
+)
+defer cancel()
+return retryOnce(ctx)</code></pre></section>
+</div>
+<p>In Go, <code>defer cancel()</code> releases the child’s resources when the lookup finishes early. The analogous TypeScript composition uses <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static"><code>AbortSignal.any</code></a> and <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static"><code>AbortSignal.timeout</code></a>; the retry helper needs to pass that signal to both fetches and its wait.</p>
+<p>In Go, attach the context to each request with <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a> and pass it to <a href="0074-implement-a-cancellable-timer-wait.html">the cancellable wait from Lesson 74</a>. A fresh timeout per attempt—or <a href="https://pkg.go.dev/net/http#Client"><code>http.Client.Timeout</code></a> alone—doesn’t limit the whole sequence, because it doesn’t count time spent waiting between requests.</p>
+<h2>Try it · read the remaining budget</h2>
+<p>Assume the caller hasn’t canceled. The lookup starts with a 300 ms budget. Attempt one returns a retryable 503 at 170 ms, then the cancellable wait uses 80 ms. Ignore other overhead.</p>
+<fieldset><legend>1. How much of the lookup budget is left when the retry starts?</legend>
+<button type="button" data-feedback="That gives the retry a fresh budget. The original deadline is still 300 ms from lookup start.">300 ms</button>
+<button type="button" data-feedback="That subtracts the first attempt but leaves out the wait, which uses the same budget.">130 ms</button>
+<button type="button" data-correct="true" data-feedback="The retry starts 250 ms into a 300 ms lookup, so it has 50 ms left.">50 ms</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. Now suppose the parent deadline is 200 ms from lookup start. What happens?</legend>
+<button type="button" data-correct="true" data-feedback="The parent deadline wins. The shared context expires during the cancellable wait, so attempt two never starts.">The wait is cut short; no second attempt</button>
+<button type="button" data-feedback="A child context cannot extend the parent deadline. The 300 ms timeout is only an upper bound.">The wait finishes; the retry still gets 50 ms</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: 50 ms remains in the first scenario; in the second, the earlier parent deadline cuts the wait short and prevents another attempt.</p></noscript>
+<footer>Ask me if you’d like help spotting where to put the timeout in your Go client.</footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+    feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script></body>
+</html>

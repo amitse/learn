@@ -32,6 +32,12 @@
 - [MDN: Using Fetch — Canceling a request](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#canceling_a_request)
   Use for: comparing a Go request context to the signal passed to `fetch`.
 
+- [Go: `context.WithTimeout`](https://pkg.go.dev/context#WithTimeout) and [`context.WithDeadline`](https://pkg.go.dev/context#WithDeadline)
+  Use for: giving the whole retry sequence one deadline without extending the caller’s earlier deadline.
+
+- [MDN: `AbortSignal.any()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static) and [`AbortSignal.timeout()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static)
+  Use for: composing caller cancellation and a timeout once, then passing the same signal through the retry sequence.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

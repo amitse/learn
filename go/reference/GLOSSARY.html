@@ -1301,5 +1301,15 @@
   </tr>
 </table>
 
+<h2>Retry Timing (Lesson 85)</h2>
+<table>
+  <tr><th scope="col">Term</th><th scope="col">TS Equivalent</th><th scope="col">Meaning</th></tr>
+  <tr id="retry-deadline-budget">
+    <td>shared retry deadline</td>
+    <td>one <code>AbortSignal.timeout(ms)</code> combined with the caller signal before attempt one</td>
+    <td>One absolute cutoff for the entire lookup, including the wait between attempts. Derive it from the caller with <a href="https://pkg.go.dev/context#WithTimeout"><code>context.WithTimeout</code></a> before the first attempt and pass it through the whole sequence. The earlier caller deadline still wins.</td>
+  </tr>
+</table>
+
 </body>
 </html>
