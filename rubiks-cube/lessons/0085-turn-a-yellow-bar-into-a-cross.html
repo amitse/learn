@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0085 — Turn a Yellow Bar into a Cross</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f0f1f7; --muted:#bbc3d7; --line:#46506a; --accent:#ffda70; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2.25rem 1rem 3rem; }
+header { margin-bottom:1.3rem; border-bottom:1px solid var(--line); }
+h1 { font-size:clamp(2rem,7vw,3.2rem); line-height:1.07; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.2rem; margin:0 0 .55rem; }
+p { margin:.55rem 0; }
+.eyebrow { font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.13em; color:var(--accent); }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--accent); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.15rem; margin-bottom:1rem; }
+.sequence { font-size:1.22rem; font-weight:750; color:var(--accent); }
+code { white-space:nowrap; }
+.visual { display:flex; align-items:center; justify-content:center; gap:clamp(.65rem,4vw,1.5rem); margin:.85rem 0; }
+figure { margin:0; text-align:center; }
+figcaption { font-size:.83rem; margin-top:.25rem; }
+.board { display:grid; grid-template-columns:repeat(3,1fr); gap:.22rem; width:clamp(4.6rem,22vw,6.6rem); margin:auto; }
+.board span { aspect-ratio:1; display:grid; place-items:center; border:1px solid var(--line); border-radius:.3rem; background:#242a3b; font-size:.85rem; }
+.board .yellow { background:var(--accent); color:#231a00; font-weight:800; }
+fieldset { min-width:0; border:0; margin:0; padding:0; }
+legend { padding:0; margin-bottom:.45rem; font-weight:650; }
+.choices { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.6rem; }
+button { min-height:2.75rem; padding:.4rem .65rem; background:#252b3e; color:var(--text); border:1px solid #7882a3; border-radius:.5rem; font:inherit; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--accent); }
+button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+button:disabled { opacity:.72; cursor:default; }
+.feedback { min-height:1.55em; margin-bottom:.8rem; font-weight:650; }
+[data-state="correct"] { color:#b5edbf; }
+[data-state="retry"] { color:#ffcbab; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Rubik’s Cube · Lesson 0085 · 5 minutes</p>
+    <h1>Turn a Yellow Bar into a Cross</h1>
+    <p class="muted">Set up one last-layer case and finish it in one sequence, without disturbing the two layers you already solved.</p>
+  </header>
+  <section aria-labelledby="setup">
+    <h2 id="setup">Put the bar left to right</h2>
+    <p>Start with both lower layers solved and yellow up. After you <a href="0084-read-the-yellow-edge-pattern.html">recognise a bar</a>, look down at the up face with the front edge nearest you. You want yellow on the <strong>left and right</strong> edges, not front and back.</p>
+    <p>If the bar runs front to back, turn just the up face a quarter turn (<code>U</code> or <code>U′</code>). If it already runs left to right, leave it alone. Then keep the same front for all six moves:</p>
+    <p class="sequence"><code>F R U R′ U′ F′</code></p>
+    <div class="visual">
+      <figure>
+        <div class="board" role="img" aria-label="Before: yellow edges are at left and right only">
+          <span>·</span><span>—</span><span>·</span><span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span><span>·</span><span>—</span><span>·</span>
+        </div><figcaption>Before · front below</figcaption>
+      </figure>
+      <span aria-hidden="true">→</span>
+      <figure>
+        <div class="board" role="img" aria-label="After: all four edge stickers face up yellow">
+          <span>·</span><span class="yellow">Y</span><span>·</span><span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span><span>·</span><span class="yellow">Y</span><span>·</span>
+        </div><figcaption>After · front below</figcaption>
+      </figure>
+    </div>
+    <p class="muted">Y = yellow · — = not yellow · · = corner, ignored</p>
+    <p>Afterward, look for yellow at all four edge positions and recheck the two lower layers. Corner colours and whether the top edges match the side centres don’t matter yet. See <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/step-4-yellow-cross/">Ruwix’s illustrated yellow-cross guide</a> and the <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA turn notation</a>.</p>
+  </section>
+  <section aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Quick check</h2>
+    <noscript><p>Front and back yellow? Quarter-turn U before applying the sequence. Four yellow edges up with the lower layers intact? This step is done.</p></noscript>
+    <div id="quiz" hidden>
+      <fieldset aria-describedby="setup-feedback">
+        <legend>1. Yellow edges are at front and back. What do you do first?</legend>
+        <div class="choices">
+          <button type="button" data-feedback="Two quarter turns leave a front–back bar front–back.">Turn U2</button>
+          <button type="button" data-correct data-feedback="A quarter turn puts those edges at left and right.">Turn U once</button>
+          <button type="button" data-feedback="The sequence needs the bar left to right, so set it up first.">Start the sequence</button>
+        </div>
+        <p id="setup-feedback" class="feedback" role="status"></p>
+      </fieldset>
+      <fieldset aria-describedby="cross-feedback">
+        <legend>2. All four edges show yellow on top and the lower layers are intact, but the top edge side colours don’t all match their centres. Done with this step?</legend>
+        <div class="choices">
+          <button type="button" data-correct data-feedback="Yes. The cross is about which way the yellow stickers face; side matches come later.">Yes</button>
+          <button type="button" data-feedback="Recheck the goal: all four yellow edge stickers face up. Side matches aren’t part of this step.">No</button>
+        </div>
+        <p id="cross-feedback" class="feedback" role="status"></p>
+      </fieldset>
+    </div>
+  </section>
+  <section aria-labelledby="cube-drill">
+    <h2 id="cube-drill">Try it on a real or virtual cube</h2>
+    <p>Start solved, yellow up. With the same front throughout, do <code>F U R U′ R′ F′</code> to make a left–right bar, then <code>U</code> to make it front–back. Now set it up with <code>U′</code> and run the six-move sequence once. You should be back at solved. In a real scramble, only the cross and the intact lower layers are expected.</p>
+    <p>If the cross doesn’t appear, don’t repeat the sequence blindly. Ask me to help troubleshoot: tell me the starting edge positions, the moves you made and what you see now.</p>
+  </section>
+  <p class="muted"><a href="../reference/GLOSSARY.html#horizontal-yellow-bar">Glossary: horizontal yellow bar</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+quiz.querySelectorAll('fieldset').forEach(group => {
+  const output = group.querySelector('[role="status"]');
+  group.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      const correct = button.hasAttribute('data-correct');
+      output.dataset.state = correct ? 'correct' : 'retry';
+      output.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+  });
+});
+quiz.hidden = false;
+</script>
+</body>
+</html>
