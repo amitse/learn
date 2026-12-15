@@ -38,6 +38,9 @@
 - [MDN: `AbortSignal.any()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static) and [`AbortSignal.timeout()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static)
   Use for: composing caller cancellation and a timeout once, then passing the same signal through the retry sequence.
 
+- [Go: `context.Context`](https://pkg.go.dev/context#Context) and [`time.Time.Equal`](https://pkg.go.dev/time#Time.Equal)
+  Use for: checking whether a deadline exists and comparing deadline instants without an elapsed-time assertion.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

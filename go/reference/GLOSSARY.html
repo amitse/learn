@@ -1301,13 +1301,18 @@
   </tr>
 </table>
 
-<h2>Retry Timing (Lesson 85)</h2>
+<h2>Retry Timing (Lessons 85–86)</h2>
 <table>
   <tr><th scope="col">Term</th><th scope="col">TS Equivalent</th><th scope="col">Meaning</th></tr>
   <tr id="retry-deadline-budget">
     <td>shared retry deadline</td>
     <td>one <code>AbortSignal.timeout(ms)</code> combined with the caller signal before attempt one</td>
     <td>One absolute cutoff for the entire lookup, including the wait between attempts. Derive it from the caller with <a href="https://pkg.go.dev/context#WithTimeout"><code>context.WithTimeout</code></a> before the first attempt and pass it through the whole sequence. The earlier caller deadline still wins.</td>
+  </tr>
+  <tr id="deadline-observation">
+    <td><code>ctx.Deadline()</code></td>
+    <td>No public deadline getter on <code>AbortSignal</code></td>
+    <td>Returns an absolute cutoff and a boolean saying whether one is set. To test propagation without sleeping, require <code>ok</code> at each stage and compare the instants with <a href="https://pkg.go.dev/time#Time.Equal"><code>time.Time.Equal</code></a>, not context identity.</td>
   </tr>
 </table>
 

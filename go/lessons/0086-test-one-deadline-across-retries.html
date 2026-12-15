@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0086 — Test One Deadline Across Retries</title>
+<style>
+:root{color-scheme:dark;--bg: #0f1117;--surface: #1a1d27;--ink:#eef1fc;--muted:#c0c9da;--accent:#8debd0;--line:#475168;--wrong:#ffc2ac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}a{color:var(--accent)}header{padding:1.75rem 0 .4rem}h1,h2,h3{line-height:1.12}h1{font-size:clamp(2.4rem,7vw,4.2rem);max-width:17ch;margin:.3rem 0 .7rem}h2{margin-top:2rem}.label{color:var(--accent);font-size:.8rem;font-weight:750;letter-spacing:.15em;text-transform:uppercase}.lede,nav,footer{color:var(--muted)}.card,pre,fieldset,details{background:var(--surface);border:1px solid var(--line);border-radius:.7rem;padding:1rem}.card{border-left:4px solid var(--accent)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.compare h3{margin:.5rem 0}pre{margin:0;overflow:auto;font-size:.88rem;line-height:1.55}details pre{margin-top:.8rem;background:var(--bg)}summary{cursor:pointer;font-weight:650}fieldset{min-width:0;margin:1.2rem 0}legend{font-weight:650;padding:0 .35rem}button{background:var(--bg);color:var(--ink);font:inherit;text-align:left;border:1px solid var(--line);border-radius:.45rem;margin:.2rem;padding:.5rem .75rem;cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.feedback{min-height:1.65em;margin:.55rem .2rem 0}.correct{color:var(--accent)}.incorrect{color:var(--wrong)}footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem}@media(max-width:46rem){.compare{grid-template-columns:1fr}}@media print{:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#444;--accent:#075c52;--wrong:#900;--line:#aaa}pre{white-space:pre-wrap}fieldset{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav aria-label="Lesson navigation"><a href="../../index.html">Daily Learning</a> · <a href="0085-share-one-deadline-across-retries.html">Previous lesson</a> · <a href="../reference/GLOSSARY.html#deadline-observation">Go glossary</a></nav>
+<header><p class="label">Go · Lesson 0086 · 7 minutes</p><h1>Test One Deadline Across Retries</h1><p class="lede">Prove your Go server’s profile lookup carries one cutoff through both attempts and the retry wait, without sleeping or making a network call.</p></header>
+<p class="card"><strong>Test the deadline, not the clock.</strong> At each stage, capture whether a deadline exists and what instant it represents. A correct run reports the same cutoff at all three stages.</p>
+<h2>Observe the context each stage actually receives</h2>
+<p><a href="0085-share-one-deadline-across-retries.html">Lesson 85</a> put the timeout around the whole lookup. Now start with a parent that has no deadline, script <code>503 → 200</code>, and make the injected wait return immediately. Capture <a href="https://pkg.go.dev/context#Context"><code>ctx.Deadline()</code></a> inside each fake, not from a context closed over by the test. Check <code>ok</code> before comparing the timestamps with <a href="https://pkg.go.dev/time#Time.Equal"><code>time.Time.Equal</code></a>.</p>
+<div class="compare">
+<section><h3>TypeScript · compare signals</h3><pre><code>// Captured by the three fakes:
+if (waitSignal !== firstSignal ||
+    retrySignal !== firstSignal) {
+  throw new Error("Different signal");
+}</code></pre></section>
+<section><h3>Go · compare cutoffs</h3><pre><code>// After checking all three have one:
+if !waitAt.Equal(firstAt) ||
+   !retryAt.Equal(firstAt) {
+    t.Fatal("Different deadline")
+}</code></pre></section>
+</div>
+<p>The TS check tests identity when you expect one <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal">signal</a> to be reused. The Go check tests behavior: a derived context with the same deadline is fine. This doesn’t test the exact budget length, expiration, or whether the HTTP transport uses the context; it tests what reaches the two attempts and the wait.</p>
+<h2>Try it · catch a broken handoff</h2>
+<fieldset><legend>1. Both attempts report deadline D. The wait reports <code>ok == false</code>. What should happen?</legend>
+<button type="button" data-correct="true" data-feedback="The wait is part of the lookup budget. It must report D too, even though the fake returns immediately.">Fail: the wait lost the deadline</button>
+<button type="button" data-feedback="Two matching attempts are necessary, but they say nothing about the context passed to the wait.">Pass: both attempts reported D</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<fieldset><legend>2. The retry receives a wrapped context that still reports D. What should happen?</legend>
+<button type="button" data-feedback="A wrapper can preserve the cutoff. The check is about the instant, not about context identity.">Fail: the context is not identical</button>
+<button type="button" data-correct="true" data-feedback="The retry still has the same cutoff. Time.Equal checks the contract you care about.">Pass: the deadline is unchanged</button>
+<p class="feedback" role="status" aria-atomic="true"></p></fieldset>
+<noscript><p>Answers: 1. Fail, because the wait lacks a deadline. 2. Pass, because the cutoff is unchanged.</p></noscript>
+<details><summary>Run the test and break it on purpose</summary>
+<p>Save the code as <code>deadline_test.go</code> and run <code>go test -v deadline_test.go</code>. Then change only <code>wait(ctx)</code> to <code>wait(context.Background())</code> and rerun. A good test now fails at the wait. The one-minute timeout is for the fixture; it never waits for the timer to fire.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "context"
+    "net/http"
+    "slices"
+    "testing"
+    "time"
+)
+
+// A stripped-down lookup: only the 503 retry path matters here.
+func lookup(parent context.Context, budget time.Duration,
+    attempt func(context.Context) int,
+    wait func(context.Context) error,
+) (int, error) {
+    ctx, cancel := context.WithTimeout(parent, budget)
+    defer cancel()
+
+    status := attempt(ctx)
+    if status != http.StatusServiceUnavailable {
+        return status, nil
+    }
+    if err := wait(ctx); err != nil {
+        return 0, err
+    }
+    if err := ctx.Err(); err != nil {
+        return 0, err
+    }
+    return attempt(ctx), nil
+}
+
+func TestSharedDeadline(t *testing.T) {
+    var stages []string
+    var first time.Time
+    observe := func(stage string, ctx context.Context) {
+        at, ok := ctx.Deadline()
+        if !ok {
+            t.Fatalf("%s: missing deadline", stage)
+        }
+        if len(stages) == 0 {
+            first = at
+        } else if !at.Equal(first) {
+            t.Fatalf("%s: deadline %v, want %v", stage, at, first)
+        }
+        stages = append(stages, stage)
+    }
+
+    calls := 0
+    attempt := func(ctx context.Context) int {
+        calls++
+        if calls == 1 {
+            observe("first", ctx)
+            return http.StatusServiceUnavailable
+        }
+        observe("retry", ctx)
+        return http.StatusOK
+    }
+    wait := func(ctx context.Context) error {
+        observe("wait", ctx)
+        return nil
+    }
+
+    status, err := lookup(context.Background(), time.Minute, attempt, wait)
+    if err != nil || status != http.StatusOK {
+        t.Fatalf("lookup: got status %d, err %v", status, err)
+    }
+    if want := []string{"first", "wait", "retry"}; !slices.Equal(stages, want) {
+        t.Fatalf("stages = %v, want %v", stages, want)
+    }
+}</code></pre></details>
+<footer>Ask me if you’d like help moving this assertion into your real HTTP client test, where the attempt fake can read <code>req.Context()</code>.</footer>
+</main><script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+    feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script></body>
+</html>
