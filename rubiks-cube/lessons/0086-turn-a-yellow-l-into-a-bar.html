@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0086 — Turn a Yellow L into a Bar</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f0f1f7; --muted:#c0c8da; --accent:#ffda70; --line:#46506a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+header { margin-bottom:1.25rem; border-bottom:1px solid var(--line); }
+h1 { font-size:clamp(2rem,7vw,3.2rem); letter-spacing:-.04em; line-height:1.08; margin:.3rem 0 .7rem; }
+h2 { font-size:1.2rem; margin:0 0 .45rem; }
+p { margin:.6rem 0; }
+.kicker { color:var(--accent); font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--accent); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.15rem; margin-bottom:1rem; }
+.moves { color:var(--accent); font-size:1.25rem; font-weight:750; }
+.visual { display:flex; align-items:center; justify-content:center; gap:clamp(.65rem,4vw,1.5rem); margin:1rem 0 .5rem; }
+figure { margin:0; text-align:center; }
+figcaption { font-size:.82rem; margin-top:.25rem; }
+.board { display:grid; grid-template-columns:repeat(3,1fr); gap:.22rem; width:clamp(4.6rem,22vw,6.6rem); margin:auto; }
+.board span { aspect-ratio:1; display:grid; place-items:center; border:1px solid var(--line); border-radius:.35rem; background:#242a3b; }
+.board .y { background:var(--accent); color:#231a00; font-weight:800; }
+fieldset { min-width:0; border:0; margin:0; padding:0; }
+legend { padding:0; font-weight:650; }
+.choices { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.5rem; }
+button { min-height:2.75rem; padding:.4rem .65rem; background:#252b3e; color:var(--text); border:1px solid #7882a3; border-radius:.5rem; font:inherit; cursor:pointer; }
+button:hover, button:focus-visible { border-color:var(--accent); }
+button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.feedback { min-height:1.55em; font-weight:650; }
+[data-state="correct"] { color:#b5edbf; }
+[data-state="retry"] { color:#ffcbab; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">Rubik’s Cube · Lesson 0086 · 5 minutes</p>
+    <h1>Turn a Yellow L into a Bar</h1>
+    <p class="muted">If you don’t get a bar right away in a real solve, you can make one with the same six moves you already know.</p>
+  </header>
+  <section aria-labelledby="setup">
+    <h2 id="setup">Set the L at back and left</h2>
+    <p>Start with both lower layers solved and yellow up. Look down at the top face with the front edge nearest you. If the two yellow edge stickers are neighbours, use a top-face turn as needed to put them at <strong>back and left</strong>. Ignore the corners.</p>
+    <p>Keep the same front and do the <a href="0085-turn-a-yellow-bar-into-a-cross.html">sequence from Lesson 85</a> once:</p>
+    <p class="moves"><code>F R U R′ U′ F′</code></p>
+    <div class="visual">
+      <figure>
+        <div class="board" role="img" aria-label="Before: yellow edges at back and left only, front edge at bottom">
+          <span>·</span><span class="y">Y</span><span>·</span><span class="y">Y</span><span class="y">Y</span><span>—</span><span>·</span><span>—</span><span>·</span>
+        </div><figcaption>Yellow L · front below</figcaption>
+      </figure>
+      <span aria-hidden="true">→</span>
+      <figure>
+        <div class="board" role="img" aria-label="After: yellow edges at left and right only, front edge at bottom">
+          <span>·</span><span>—</span><span>·</span><span class="y">Y</span><span class="y">Y</span><span class="y">Y</span><span>·</span><span>—</span><span>·</span>
+        </div><figcaption>Yellow bar · front below</figcaption>
+      </figure>
+    </div>
+    <p class="muted">Y = yellow · — = not yellow · · = corner, ignored</p>
+    <p><strong>Pause and re-read.</strong> If you see yellow at left and right and the two lower layers are still solved, the first pass worked. Keep the same front and use the bar step to finish the cross. If that bar isn’t there, check your starting hold and turns instead of repeating blindly.</p>
+    <p>Sources: <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/step-4-yellow-cross/">Ruwix’s illustrated yellow-cross guide</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA face-turn notation</a></p>
+  </section>
+  <section aria-labelledby="check">
+    <h2 id="check">Quick check</h2>
+    <noscript><p>Set the L at back and left. After one pass, look for a left–right bar before doing the bar step.</p></noscript>
+    <div id="quiz" hidden>
+      <fieldset aria-describedby="hold-feedback">
+        <legend>1. Which two edges should show yellow before the first pass?</legend>
+        <div class="choices">
+          <button type="button" data-feedback="That L is at the front. Turn the top face to bring its yellow edges to back and left.">Front and left</button>
+          <button type="button" data-correct data-feedback="Back and left is the hold for this L-shape.">Back and left</button>
+          <button type="button" data-feedback="Those edges are opposite: that’s the bar you’re aiming for.">Left and right</button>
+        </div>
+        <p id="hold-feedback" class="feedback" role="status"></p>
+      </fieldset>
+      <fieldset aria-describedby="read-feedback">
+        <legend>2. One pass gives a left–right bar and leaves both lower layers solved. What now?</legend>
+        <div class="choices">
+          <button type="button" data-feedback="A bar has two yellow edges up. A cross needs all four.">Call it a cross</button>
+          <button type="button" data-feedback="A quarter turn would move the bar off the left–right axis. It’s already set.">Turn U to set up the bar</button>
+          <button type="button" data-correct data-feedback="The bar is already in position. Another pass with the same front makes the cross.">Keep the front and do the bar step</button>
+        </div>
+        <p id="read-feedback" class="feedback" role="status"></p>
+      </fieldset>
+    </div>
+  </section>
+  <section aria-labelledby="drill">
+    <h2 id="drill">Try it on a real or virtual cube</h2>
+    <p>Start solved, yellow up. Pick a front and keep it. Do <code>F U R U′ R′ F′</code> <strong>twice</strong>, then <code>U</code> once. Your yellow edges should be at back and right.</p>
+    <p>Use <code>U′</code> to put the L at back and left. Do <code>F R U R′ U′ F′</code> once and check for the left–right bar. Then use the bar step without changing the front. This practice setup returns to solved; on a scramble, you’re only aiming for a yellow cross and intact lower layers.</p>
+    <p>If your result differs, ask me for help and tell me which two edge stickers were yellow before the first pass and which ones are yellow now.</p>
+  </section>
+  <p class="muted"><a href="../reference/GLOSSARY.html#back-left-yellow-l">Glossary: back-left yellow L</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+quiz.querySelectorAll('fieldset').forEach(group => {
+  const output = group.querySelector('[role="status"]');
+  group.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      const correct = button.hasAttribute('data-correct');
+      output.dataset.state = correct ? 'correct' : 'retry';
+      output.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+  });
+});
+quiz.hidden = false;
+</script>
+</body>
+</html>
