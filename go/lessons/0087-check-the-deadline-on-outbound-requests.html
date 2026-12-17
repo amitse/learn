@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 87 — Check the Deadline on Outbound Requests</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#edf0f7; --muted:#b4bdce; --line:#363d51; --accent:#74e4d8; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.65 system-ui,sans-serif; }
+main { max-width:52rem; margin:auto; padding:3rem clamp(1rem,4vw,2.5rem); }
+h1 { font-size:clamp(2rem,6vw,3.55rem); line-height:1.04; letter-spacing:-.04em; max-width:16ch; margin:.3em 0; }
+h2 { font-size:1.3rem; margin:0 0 .45rem; } h3 { font-size:1rem; margin:0; color:var(--accent); } p { margin:.5em 0 1em; }
+a,.eyebrow { color:var(--accent); } .eyebrow { font-weight:700; letter-spacing:.11em; text-transform:uppercase; font-size:.8rem; }
+.lead { font-size:1.13rem; color:var(--muted); } .card,fieldset,details { background:var(--surface); border:1px solid var(--line); border-radius:.9rem; padding:1rem 1.15rem; margin:1.2rem 0; min-width:0; }
+.compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; } .compare > div { background:var(--bg); border-radius:.6rem; padding:.75rem; min-width:0; }
+pre { overflow:auto; background:var(--bg); padding:.75rem; border-radius:.5rem; font-size:.88rem; line-height:1.5; } .compare pre { padding:.35rem 0; margin:.5rem 0 0; }
+button { display:block; font:inherit; text-align:left; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:.45rem; padding:.55rem .75rem; margin:.45rem 0; cursor:pointer; }
+button:hover { border-color:var(--accent); } :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.feedback { min-height:1.65em; margin:.55rem 0 0; color:var(--muted); } .correct { color:var(--accent); } .incorrect { color:#ffc199; }
+summary { cursor:pointer; font-weight:700; } footer { color:var(--muted); } @media(max-width:38rem) { .compare { grid-template-columns:1fr; } }
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Go · Lesson 0087 · 8 minutes</div>
+<h1>Check the Deadline on Outbound Requests</h1>
+<p class="lead">Prove your HTTP adapter puts the shared retry deadline on both requests—not just on the contexts passed to the retry helper.</p></header>
+<section class="card">
+<h2>Move the assertion one step downstream</h2>
+<p>Lesson 86 checked the context at the attempt callback. That test can still pass if the adapter builds its request with <code>http.NewRequest</code> and never attaches the caller context. Build with <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a>, then observe what actually reaches <a href="https://pkg.go.dev/net/http#RoundTripper"><code>RoundTrip</code></a> on a real <code>http.Client</code> with a fake transport.</p>
+<div class="compare">
+<div><h3>TypeScript · injected fetch stub</h3><pre><code>// Inspect options each call
+expect(init?.signal).toBe(signal)</code></pre></div>
+<div><h3>Go · injected transport</h3><pre><code>// Inspect each outbound request
+at, ok := req.Context().Deadline()
+if !ok || !at.Equal(want) { /* fail */ }</code></pre></div>
+</div>
+<p>The TS stub checks that the same <a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#canceling_a_request">abort signal</a> is handed to fetch. Go checks the <a href="https://pkg.go.dev/time#Time.Equal">deadline instant</a>, not object identity, so a derived context with the same cutoff is fine.</p>
+<p><strong>Test shape:</strong> The fake returns 503 then 200. Record each request’s deadline inside the transport. Use the deadline seen by the no-op wait as the expected cutoff for both requests. Check there were two exchanges. No sockets or sleeps; this checks propagation, not how the real transport behaves when time expires.</p>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>The adapter receives the right context on both attempts, but creates each request with <code>http.NewRequest</code> and never attaches it. What fails?</p>
+<button type="button" data-correct="true" data-feedback="The fake sees a request without a deadline, even though the attempt callback received one.">The transport-level assertion</button>
+<button type="button" data-feedback="The callback can still observe the correct deadline. Look at what the adapter puts on the request.">Only the callback-level assertion</button>
+<p class="feedback" role="status" aria-live="polite"></p></fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>The wait sees cutoff A. Both requests have a deadline, but the retry sees cutoff B. Should the test pass?</p>
+<button type="button" data-feedback="Presence alone would miss the fact that the retry has a different cutoff.">Yes. Both have a deadline.</button>
+<button type="button" data-correct="true" data-feedback="Both requests must match the wait’s cutoff, using Time.Equal.">No. The retry must keep cutoff A.</button>
+<p class="feedback" role="status" aria-live="polite"></p></fieldset>
+<noscript><p>Answers: 1. The transport assertion fails. 2. A different cutoff fails even when a deadline is present.</p></noscript>
+<details><summary>Try it: run the test, then drop the request context</summary>
+<p>Save as <code>outbound_deadline_test.go</code> and run <code>go test -v outbound_deadline_test.go</code>. Replace <code>http.NewRequestWithContext(ctx, http.MethodGet, url, nil)</code> with <code>http.NewRequest(http.MethodGet, url, nil)</code> and rerun. The test should fail on the first outbound request, not in the wait.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "context"
+    "fmt"
+    "net/http"
+    "testing"
+    "time"
+)
+
+type transportFunc func(*http.Request) (*http.Response, error)
+
+func (f transportFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+    return f(req)
+}
+
+// Fixture: only the retryable 503 path of a read-only lookup.
+func lookup(parent context.Context, client *http.Client, wait func(context.Context) error) (int, error) {
+    ctx, cancel := context.WithTimeout(parent, time.Minute)
+    defer cancel()
+    const url = "https://profiles.example/profile"
+    attempt := func() (int, error) {
+        req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+        if err != nil {
+            return 0, err
+        }
+        res, err := client.Do(req)
+        if err != nil {
+            return 0, err
+        }
+        defer res.Body.Close()
+        return res.StatusCode, nil
+    }
+    status, err := attempt()
+    if err != nil || status != http.StatusServiceUnavailable {
+        return status, err
+    }
+    if err := wait(ctx); err != nil {
+        return 0, err
+    }
+    if err := ctx.Err(); err != nil {
+        return 0, err
+    }
+    return attempt()
+}
+
+func TestOutboundRequestsShareDeadline(t *testing.T) {
+    var observed []time.Time
+    statuses := []int{http.StatusServiceUnavailable, http.StatusOK}
+    client := &amp;http.Client{Transport: transportFunc(func(req *http.Request) (*http.Response, error) {
+        i := len(observed)
+        if i &gt;= len(statuses) {
+            return nil, fmt.Errorf("unexpected exchange %d", i+1)
+        }
+        at, ok := req.Context().Deadline()
+        if !ok {
+            return nil, fmt.Errorf("outbound request %d: missing deadline", i+1)
+        }
+        observed = append(observed, at)
+        return &amp;http.Response{StatusCode: statuses[i], Body: http.NoBody}, nil
+    })}
+    var want time.Time
+    waited := false
+    status, err := lookup(context.Background(), client, func(ctx context.Context) error {
+        var ok bool
+        want, ok = ctx.Deadline()
+        if !ok {
+            return fmt.Errorf("wait: missing deadline")
+        }
+        waited = true
+        return nil
+    })
+    if err != nil || status != http.StatusOK {
+        t.Fatalf("lookup: status=%d err=%v", status, err)
+    }
+    if !waited || len(observed) != 2 {
+        t.Fatalf("wait ran=%t; deadlines observed=%d, want 2", waited, len(observed))
+    }
+    for i, at := range observed {
+        if !at.Equal(want) {
+            t.Errorf("outbound request %d: deadline %v, want %v", i+1, at, want)
+        }
+    }
+}</code></pre>
+</details>
+<footer><p>Keep the <a href="../reference/GLOSSARY.html#outbound-request-deadline">outbound deadline check</a> handy. Ask me if you’d like help adding this assertion to your own profile client test.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = 'feedback ' + (correct ? 'correct' : 'incorrect');
+    feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+  });
+}
+</script>
+</body>
+</html>

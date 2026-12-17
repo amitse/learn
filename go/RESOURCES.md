@@ -41,6 +41,9 @@
 - [Go: `context.Context`](https://pkg.go.dev/context#Context) and [`time.Time.Equal`](https://pkg.go.dev/time#Time.Equal)
   Use for: checking whether a deadline exists and comparing deadline instants without an elapsed-time assertion.
 
+- [Go: `http.RoundTripper`](https://pkg.go.dev/net/http#RoundTripper)
+  Use for: observing the context on real outbound request objects under a fake client transport without opening sockets.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

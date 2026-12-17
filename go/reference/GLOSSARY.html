@@ -1301,7 +1301,7 @@
   </tr>
 </table>
 
-<h2>Retry Timing (Lessons 85–86)</h2>
+<h2>Retry Timing (Lessons 85–87)</h2>
 <table>
   <tr><th scope="col">Term</th><th scope="col">TS Equivalent</th><th scope="col">Meaning</th></tr>
   <tr id="retry-deadline-budget">
@@ -1313,6 +1313,11 @@
     <td><code>ctx.Deadline()</code></td>
     <td>No public deadline getter on <code>AbortSignal</code></td>
     <td>Returns an absolute cutoff and a boolean saying whether one is set. To test propagation without sleeping, require <code>ok</code> at each stage and compare the instants with <a href="https://pkg.go.dev/time#Time.Equal"><code>time.Time.Equal</code></a>, not context identity.</td>
+  </tr>
+  <tr id="outbound-request-deadline">
+    <td><code>req.Context().Deadline()</code> in a fake <code>RoundTripper</code></td>
+    <td>Inspect <code>init.signal</code> in an injected fetch stub</td>
+    <td>Verify the deadline on the request actually received by <a href="https://pkg.go.dev/net/http#RoundTripper"><code>Client.Transport</code></a>. Require a deadline on each request and compare it with the wait’s cutoff. Use <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a> to carry the lookup context across this boundary.</td>
   </tr>
 </table>
 
