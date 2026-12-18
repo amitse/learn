@@ -104,7 +104,7 @@
 
 <h2>Yellow Cross Cases (OLL Step 1)</h2>
 <dl>
-  <dt>Dot</dt><dd>0 yellow edge stickers facing up on the top face. Ignore the corners. With yellow up, apply <code>F R U R′ U′ F′</code> once, then re-read the edge pattern before the next setup.</dd>
+  <dt id="yellow-dot">Yellow dot</dt><dd>Zero yellow edge stickers facing up. Ignore the corners. With yellow up and the first two layers solved, pick any front and apply <code>F R U R′ U′ F′</code> once. Check for yellow at front and right with the lower layers intact, then use <code>U2</code> to set the <a href="#back-left-yellow-l">back-left yellow L</a>.</dd>
   <dt>L-shape</dt><dd>2 adjacent yellow edges up. Use the <a href="#back-left-yellow-l">back-left setup</a> to turn it into a horizontal bar.</dd>
   <dt>Bar</dt><dd>2 opposite yellow edges up, forming a straight line across the top. Orient so the bar is horizontal (left ↔ right), then apply <code>F R U R′ U′ F′</code> once → Cross.</dd>
   <dt>Yellow Cross</dt><dd>All 4 yellow edge stickers face up. OLL Step 1 is complete. Corner stickers are irrelevant at this stage.</dd>
@@ -112,7 +112,7 @@
 
 <h2>Yellow Cross Algorithm</h2>
 <dl>
-  <dt>F R U R′ U′ F′</dt><dd><strong>Yellow Cross algorithm.</strong> Orients top-layer edges to produce the Yellow Cross. The middle 4 moves are the Right Trigger (<code>R U R′ U′</code>) wrapped in <code>F … F′</code>. Apply at most twice from any starting case.</dd>
+  <dt>F R U R′ U′ F′</dt><dd><strong>Yellow Cross algorithm.</strong> The Right Trigger (<code>R U R′ U′</code>) wrapped in <code>F … F′</code>. With the right setup at each pass, the route is dot → L → bar → cross: three passes from a dot, two from an L, one from a bar.</dd>
 </dl>
 
 <h2>Yellow Corner Orientation (OLL Step 2)</h2>
@@ -652,6 +652,6 @@
 <dl>
   <dt>Back-left yellow L</dt><dd>Yellow faces up on the back and left edges. Hold yellow up and look down with the front edge nearest you. Run <code>F R U R′ U′ F′</code> once. Check for a left–right bar and intact lower layers before repeating the sequence with the same front to make the cross.</dd>
 </dl>
-<p class="updated">Updated 2026-12-16 · Lesson 86</p>
+<p class="updated">Updated 2026-12-18 · Lesson 87</p>
 </body>
 </html>

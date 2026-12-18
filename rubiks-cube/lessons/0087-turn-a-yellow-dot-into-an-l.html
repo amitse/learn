@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0087 — Turn a Yellow Dot into an L</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f0f1f7; --muted:#c0c8da; --accent:#ffda70; --line:#46506a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+header { margin-bottom:1.25rem; border-bottom:1px solid var(--line); }
+h1 { font-size:clamp(2rem,7vw,3.2rem); letter-spacing:-.04em; line-height:1.08; margin:.3rem 0 .7rem; }
+h2 { font-size:1.2rem; margin:0 0 .45rem; }
+p { margin:.6rem 0; }
+.kicker { color:var(--accent); font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--accent); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.15rem; margin-bottom:1rem; }
+.moves { color:var(--accent); font-size:1.25rem; font-weight:750; }
+.visual { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:clamp(.65rem,4vw,1.5rem); margin:1rem 0 .5rem; }
+figure { margin:0; text-align:center; }
+figcaption { font-size:.82rem; margin-top:.25rem; }
+.board { display:grid; grid-template-columns:repeat(3,1fr); gap:.22rem; width:clamp(4.5rem,20vw,6.6rem); margin:auto; }
+.board span { aspect-ratio:1; display:grid; place-items:center; border:1px solid var(--line); border-radius:.35rem; background:#242a3b; }
+.board .y { background:var(--accent); color:#231a00; font-weight:800; }
+fieldset { min-width:0; border:0; margin:.8rem 0 0; padding:0; }
+legend { padding:0; font-weight:650; }
+.choices { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.5rem; }
+button { min-height:2.75rem; padding:.4rem .65rem; background:#252b3e; color:var(--text); border:1px solid #7882a3; border-radius:.5rem; font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.feedback { min-height:1.55em; font-weight:650; }
+[data-state="correct"] { color:#b5edbf; }
+[data-state="retry"] { color:#ffcbab; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">Rubik’s Cube · Lesson 0087 · 6 minutes</p>
+    <h1>Turn a Yellow Dot into an L</h1>
+    <p class="muted">A dot isn’t a dead end: one pass gives you a case you already know how to solve.</p>
+  </header>
+  <section aria-labelledby="setup">
+    <h2 id="setup">Do one pass, then look again</h2>
+    <p>Start with both lower layers solved and yellow up. If <strong>none of the four top edges shows yellow</strong>, it’s a dot, even if some corners are yellow. Pick any front. No setup turn is needed.</p>
+    <p>Keeping that front fixed, do the familiar sequence <strong>once</strong>:</p>
+    <p class="moves"><code>F R U R′ U′ F′</code></p>
+    <div class="visual">
+      <figure>
+        <div class="board" role="img" aria-label="Dot: no yellow edge stickers facing up">
+          <span>·</span><span>—</span><span>·</span><span>—</span><span class="y">Y</span><span>—</span><span>·</span><span>—</span><span>·</span>
+        </div><figcaption>Dot</figcaption>
+      </figure>
+      <span aria-hidden="true">→</span>
+      <figure>
+        <div class="board" role="img" aria-label="After one pass: yellow at front and right, front edge at bottom">
+          <span>·</span><span>—</span><span>·</span><span>—</span><span class="y">Y</span><span class="y">Y</span><span>·</span><span class="y">Y</span><span>·</span>
+        </div><figcaption>Front-right L</figcaption>
+      </figure>
+      <span aria-hidden="true">→</span>
+      <figure>
+        <div class="board" role="img" aria-label="After U2: yellow at back and left, front edge at bottom">
+          <span>·</span><span class="y">Y</span><span>·</span><span class="y">Y</span><span class="y">Y</span><span>—</span><span>·</span><span>—</span><span>·</span>
+        </div><figcaption>Back-left L after <code>U2</code></figcaption>
+      </figure>
+    </div>
+    <p class="muted">Top view, front edge nearest you (bottom of each diagram). Y = yellow · — = not yellow · · = corner, ignored.</p>
+    <p><strong>Check before the next turn.</strong> Look for a front-right L and intact lower layers. If you see both, turn only the top face halfway (<code>U2</code>) to set up the <a href="0086-turn-a-yellow-l-into-a-bar.html">back-left L</a>. If the check fails, review your hold and moves rather than repeating the sequence.</p>
+    <p>Sources: <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/step-4-yellow-cross/">Ruwix’s animated yellow-cross guide</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA face-turn notation</a></p>
+  </section>
+  <section aria-labelledby="check">
+    <h2 id="check">Quick check</h2>
+    <noscript><p>Answers: ignore yellow corners when calling a dot; once you see the front-right L, use U2 before the L step.</p></noscript>
+    <div id="quiz" hidden>
+      <fieldset aria-describedby="dot-feedback">
+        <legend>1. Two yellow corners, but no yellow edges up. What’s the edge pattern?</legend>
+        <div class="choices">
+          <button type="button" data-feedback="An L needs two neighbouring yellow edges, not corners.">L-shape</button>
+          <button type="button" data-correct data-feedback="Zero yellow edges means dot. Pick any front and do one pass.">Dot</button>
+          <button type="button" data-feedback="A bar needs two opposite yellow edges.">Bar</button>
+        </div>
+        <p id="dot-feedback" class="feedback" role="status"></p>
+      </fieldset>
+      <fieldset aria-describedby="l-feedback">
+        <legend>2. One pass gives yellow at front and right. How do you set the L without changing the front?</legend>
+        <div class="choices">
+          <button type="button" data-feedback="A quarter turn only moves one of those two yellow edges into the required spots.">Turn U once</button>
+          <button type="button" data-feedback="The L must be at back and left before you run the sequence again.">Repeat immediately</button>
+          <button type="button" data-correct data-feedback="U2 sends front to back and right to left. You’re ready for the L step.">Turn U2</button>
+        </div>
+        <p id="l-feedback" class="feedback" role="status"></p>
+      </fieldset>
+    </div>
+  </section>
+  <section aria-labelledby="drill">
+    <h2 id="drill">Make a dot to practise</h2>
+    <p>Start with a solved real or virtual cube, yellow up. Pick a front and keep it. To create the dot, do <code>F U R U′ R′ F′</code> <strong>twice</strong>, then <code>U2</code>, then <code>F U R U′ R′ F′</code> <strong>once more</strong>. That’s the setup sequence, not the solve sequence.</p>
+    <p>Now confirm the dot, do the lesson sequence once, and name the resulting edges before using <code>U2</code>. Stop when you see the back-left L, or use the earlier L and bar steps to finish the cross.</p>
+    <p>If your result differs, ask me for help and tell me which top edges showed yellow before and after the first pass.</p>
+  </section>
+  <p class="muted"><a href="../reference/GLOSSARY.html#yellow-dot">Glossary: yellow dot</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+quiz.querySelectorAll('fieldset').forEach(group => {
+  const output = group.querySelector('[role="status"]');
+  group.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      const correct = button.hasAttribute('data-correct');
+      output.dataset.state = correct ? 'correct' : 'retry';
+      output.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+  });
+});
+quiz.hidden = false;
+</script>
+</body>
+</html>
