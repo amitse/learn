@@ -1319,6 +1319,11 @@
     <td>Inspect <code>init.signal</code> in an injected fetch stub</td>
     <td>Verify the deadline on the request actually received by <a href="https://pkg.go.dev/net/http#RoundTripper"><code>Client.Transport</code></a>. Require a deadline on each request and compare it with the wait’s cutoff. Use <a href="https://pkg.go.dev/net/http#NewRequestWithContext"><code>http.NewRequestWithContext</code></a> to carry the lookup context across this boundary.</td>
   </tr>
+  <tr id="profile-gateway-timeout">
+    <td><code>http.StatusGatewayTimeout</code> (504)</td>
+    <td>Map the lookup’s timeout failure to <code>res.status(504)</code></td>
+    <td>When this gateway’s lookup ends with an error matching <code>context.DeadlineExceeded</code>, return <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.5">504 Gateway Timeout</a> with a stable public message. Keep caller cancellation separate. An upstream response carrying 504 is not proof that the local deadline expired; for this route, an ordinary exhausted retry still maps to 502.</td>
+  </tr>
 </table>
 
 </body>

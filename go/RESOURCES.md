@@ -44,6 +44,9 @@
 - [Go: `http.RoundTripper`](https://pkg.go.dev/net/http#RoundTripper)
   Use for: observing the context on real outbound request objects under a fake client transport without opening sockets.
 
+- [HTTP Semantics (RFC 9110): 504 Gateway Timeout](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.5)
+  Use for: deciding when a gateway reports an upstream lookup timeout to its caller.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
