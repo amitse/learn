@@ -107,7 +107,8 @@
   <dt id="yellow-dot">Yellow dot</dt><dd>Zero yellow edge stickers facing up. Ignore the corners. With yellow up and the first two layers solved, pick any front and apply <code>F R U R′ U′ F′</code> once. Check for yellow at front and right with the lower layers intact, then use <code>U2</code> to set the <a href="#back-left-yellow-l">back-left yellow L</a>.</dd>
   <dt>L-shape</dt><dd>2 adjacent yellow edges up. Use the <a href="#back-left-yellow-l">back-left setup</a> to turn it into a horizontal bar.</dd>
   <dt>Bar</dt><dd>2 opposite yellow edges up, forming a straight line across the top. Orient so the bar is horizontal (left ↔ right), then apply <code>F R U R′ U′ F′</code> once → Cross.</dd>
-  <dt>Yellow Cross</dt><dd>All 4 yellow edge stickers face up. OLL Step 1 is complete. Corner stickers are irrelevant at this stage.</dd>
+  <dt>Yellow Cross</dt><dd>All 4 yellow edge stickers face up. Corner stickers and side-centre matches do not determine whether the cross exists.</dd>
+  <dt id="yellow-cross-handoff">Yellow-cross handoff</dt><dd>Once the first two layers are intact and all four top edges show yellow, stop the cross algorithm and scan the four up-face corners. If any corner is not yellow-up, corner orientation is still ahead. If all four are yellow-up, skip corner orientation; last-layer pieces may still need repositioning. <a href="../lessons/0088-check-the-yellow-cross-before-corners.html">Practise the handoff</a>.</dd>
 </dl>
 
 <h2>Yellow Cross Algorithm</h2>

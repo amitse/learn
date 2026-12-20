@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0088 — Check the Yellow Cross Before Corners</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f2f1f8; --muted:#c0c8da; --accent:#ffda70; --line:#46506a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.6 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+header { border-bottom:1px solid var(--line); padding-bottom:.5rem; margin-bottom:1.15rem; }
+h1 { font-size:clamp(2rem,7vw,3.3rem); line-height:1.05; letter-spacing:-.04em; margin:.35rem 0 .7rem; }
+h2 { font-size:1.23rem; margin:0 0 .5rem; }
+p { margin:.6rem 0; }
+ol { margin:.5rem 0; padding-left:1.45rem; }
+li + li { margin-top:.4rem; }
+a { color:var(--accent); text-underline-offset:.2em; }
+.kicker { color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.muted, figcaption { color:var(--muted); }
+section { background:var(--surface); padding:1rem 1.15rem; margin-bottom:1rem; border:1px solid var(--line); border-radius:1rem; }
+figure { margin:1rem 0; text-align:center; }
+.board { display:grid; grid-template-columns:repeat(3,1fr); gap:.23rem; width:8.25rem; margin:auto; }
+.board span { aspect-ratio:1; display:grid; place-items:center; background:#282f42; border:1px solid var(--line); border-radius:.35rem; }
+.board .yellow { background:var(--accent); color:#231a00; font-weight:780; }
+.board .corner { border:2px dashed #838eaa; }
+.board .corner.yellow { border-color:#594411; }
+figcaption { margin-top:.45rem; font-size:.86rem; }
+.moves { display:inline-block; padding:.2rem .55rem; background:var(--bg); border-radius:.35rem; font-size:1.14rem; font-weight:750; }
+fieldset { border:0; min-width:0; padding:0; margin:.9rem 0 0; }
+legend { padding:0; font-weight:680; }
+.choices { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.45rem; }
+button { min-height:2.75rem; background:#252b3e; color:var(--text); border:1px solid #7882a3; border-radius:.5rem; padding:.4rem .65rem; font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.feedback { min-height:1.6em; font-weight:650; }
+[data-state="correct"] { color:#b5edbf; }
+[data-state="retry"] { color:#ffcbab; }
+@media print { :root { color-scheme:light; --bg:#fff; --surface:#fff; --text:#111; --muted:#444; --accent:#624500; --line:#888; } main { padding:0; } section { break-inside:avoid; } .board span { background:white; } .board .yellow { background:white; color:#111; } #quiz { display:none; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Rubik’s Cube · Lesson 0088 · 5 minutes</p>
+  <h1>Check the Yellow Cross Before Corners</h1>
+  <p class="muted">Know when to stop doing the cross moves and start looking at corners.</p>
+</header>
+<section aria-labelledby="rule">
+  <h2 id="rule">Look at the same face twice</h2>
+  <ol>
+    <li><strong>Edges first.</strong> With the first two layers intact and yellow up, look at the four stickers directly beside the centre. If all four show yellow, the cross is done. Don’t repeat the cross moves just because the top corners or the side colours look wrong.</li>
+    <li><strong>Then corners.</strong> Now look at the four diagonal squares. If any isn’t yellow-up, corner orientation is still ahead. If all four are yellow-up, skip corner orientation. The side colours may still need to be lined up later.</li>
+  </ol>
+  <figure>
+    <div class="board" role="img" aria-label="Top view: all four edges are yellow-up; only the back-right corner is yellow-up.">
+      <span class="corner">—</span><span class="yellow">Y</span><span class="corner yellow">Y</span>
+      <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span>
+      <span class="corner">—</span><span class="yellow">Y</span><span class="corner">—</span>
+    </div>
+    <figcaption>Top view, front nearest you. Dashed squares are corners. Y = yellow, — = not yellow.</figcaption>
+  </figure>
+  <p>For this cube, say: <strong>“Cross done. One corner yellow-up. Corners next.”</strong> That tells you where to look, not which moves to use.</p>
+  <p class="muted">Sources: <a href="https://ruwix.com/the-rubiks-cube/how-to-solve-the-rubiks-cube-beginners-method/step-4-yellow-cross/">Ruwix on what counts as a yellow cross</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA face-turn notation</a></p>
+</section>
+<section aria-labelledby="practice">
+  <h2 id="practice">Try it on a cube</h2>
+  <p>Start from solved with yellow up, pick a front, and keep it fixed. Do this <strong>setup</strong> once:</p>
+  <p><code class="moves">R U R′ U R U2 R′</code></p>
+  <p>Without turning again, check the two lower layers, count the yellow-up edges, then count the yellow-up corners. You should see <strong>four edges and one corner</strong>, like the diagram. Compare the top edge on the right face with its centre: the mismatch doesn’t undo the cross.</p>
+  <p>If your counts differ, ask me for help. Tell me which edge and corner stickers show yellow, and whether both lower layers still match their centres.</p>
+</section>
+<section aria-labelledby="check">
+  <h2 id="check">Quick check</h2>
+  <noscript><p>Answers: with four yellow-up edges, scan corners even if side colours don’t match. With all four corners yellow-up too, skip corner orientation.</p></noscript>
+  <div id="quiz" hidden>
+    <fieldset aria-describedby="q1">
+      <legend>1. Both lower layers are solved and four yellow edges face up. Some side colours don’t match. What next?</legend>
+      <div class="choices">
+        <button type="button" data-feedback="The cross is already complete. Side colours don’t tell you which stickers face up.">Repeat the cross moves</button>
+        <button type="button" data-correct data-feedback="The cross is done. Scan the four corners without turning.">Scan the corners</button>
+      </div>
+      <p class="feedback" id="q1" role="status"></p>
+    </fieldset>
+    <fieldset aria-describedby="q2">
+      <legend>2. The cross is done and all four corners show yellow up. Do you need to orient them?</legend>
+      <div class="choices">
+        <button type="button" data-correct data-feedback="The corners already face the right way. The last-layer pieces may still need to change places.">No, skip orientation</button>
+        <button type="button" data-feedback="Side matches tell you where pieces belong, not whether yellow faces up.">Yes, until the sides match</button>
+      </div>
+      <p class="feedback" id="q2" role="status"></p>
+    </fieldset>
+  </div>
+</section>
+<p class="muted"><a href="../reference/GLOSSARY.html#yellow-cross-handoff">Glossary: yellow-cross handoff</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      const correct = button.hasAttribute('data-correct');
+      output.dataset.state = correct ? 'correct' : 'retry';
+      output.textContent = (correct ? 'Correct. ' : 'Try again. ') + button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>
