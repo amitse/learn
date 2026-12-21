@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 89 — Test the Profile Timeout Response</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #edf0f7; --muted: #b9c2d4; --line: #384057; --accent: #74e4d8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui,sans-serif; }
+main { max-width: 60rem; margin: auto; padding: 3rem clamp(1rem,4vw,2.5rem); }
+a,.eyebrow { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { font-size: .8rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+h1 { font-size: clamp(2.35rem,7vw,4rem); line-height: 1.03; letter-spacing: -.045em; max-width: 17ch; margin: .24em 0; }
+h2 { font-size: 1.25rem; margin: 0 0 .45rem; } h3 { font-size: .95rem; color: var(--accent); margin: 0; }
+p { margin: .55rem 0 .95rem; } .lead,footer { color: var(--muted); } .lead { font-size: 1.14rem; max-width: 52ch; }
+.card,fieldset,details { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; margin: 1.2rem 0; padding: 1rem 1.18rem; }
+.compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; }
+.compare > div { min-width: 0; background: var(--bg); border-radius: .55rem; padding: .75rem; }
+pre { overflow: auto; background: var(--bg); border-radius: .5rem; padding: .75rem; font-size: .85rem; line-height: 1.55; }
+.compare pre { padding: 0; margin: .5rem 0 0; }
+button { display: block; margin: .45rem 0; padding: .55rem .75rem; font: inherit; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.feedback { min-height: 1.65em; margin-bottom: 0; } .correct { color: var(--accent); } .incorrect { color: #ffc199; }
+summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 46rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<header>
+<p class="eyebrow">Go · Lesson 0089 · 7 minutes</p>
+<h1>Test the Profile Timeout Response</h1>
+<p class="lead">Prove that the profile handler sends the right status and JSON when a lookup runs out of time—without running a timer or opening a socket.</p>
+</header>
+<section class="card" aria-labelledby="contract">
+<h2 id="contract">Fake the lookup. Run the handler.</h2>
+<p><a href="0088-map-a-lookup-deadline-to-504.html">Lesson 88</a> chose the timeout policy. A classifier test can prove it picked 504, but it can’t tell you what the handler actually wrote. Inject the lookup error, call the handler with <a href="https://pkg.go.dev/net/http/httptest#NewRequest"><code>httptest.NewRequest</code></a> and <a href="https://pkg.go.dev/net/http/httptest#NewRecorder"><code>httptest.NewRecorder</code></a>, then inspect the response.</p>
+<ul>
+<li><strong>Wrapped local deadline:</strong> expect 504 and <code>{"error":"profile lookup timed out"}</code>.</li>
+<li><strong>Received upstream 504, no local deadline:</strong> expect 502 and <code>{"error":"profile service unavailable"}</code> under this route’s existing policy.</li>
+</ul>
+<p>Call <a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result"><code>rec.Result()</code></a> after the handler returns. Check the status and JSON content type, then <a href="https://pkg.go.dev/encoding/json#Unmarshal">decode the body</a> so indentation or a trailing newline won’t break the test.</p>
+<div class="compare">
+<div><h3>TypeScript · fetch-style handler / Jest</h3><pre><code>// lookup is a stub that rejects.
+const res = await makeProfile(lookup)(req);
+expect(res.status).toBe(wantStatus);
+expect(await res.json()).toEqual({
+  error: wantMessage,
+});</code></pre></div>
+<div><h3>Go · standard library</h3><pre><code>// lookup is a stub that returns an error.
+rec := httptest.NewRecorder()
+profileHandler(lookup).ServeHTTP(rec, req)
+res := rec.Result()
+// Assert res.StatusCode and headers;
+// decode rec.Body.Bytes() for the JSON check.</code></pre></div>
+</div>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>The classifier still returns 504, but the handler writes JSON before setting the status. Which test catches the regression?</p>
+<button type="button" data-feedback="That test observes the selected value, not the status the handler committed.">Check the classifier’s returned status.</button>
+<button type="button" data-correct="true" data-feedback="The first body write implies 200 if no status was set. The recorder captures what the handler actually committed.">Run the handler and check the recorded 504.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>Why keep a test row where the upstream responded with 504?</p>
+<button type="button" data-correct="true" data-feedback="A received 504 is an upstream response, not proof the local deadline expired. The 502 row catches accidental status copying or a blanket 504 mapping.">To ensure only the local deadline takes this route’s 504 branch.</button>
+<button type="button" data-feedback="The stub returns immediately. Neither handler test measures elapsed time or exercises the retry loop.">To prove the deadline clock actually expired.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. Check the recorded response. 2. The second row guards against confusing upstream status with local timeout.</p></noscript>
+<details><summary>Try it in Go: make only the local-deadline row fail</summary>
+<p>Save this as <code>profile_response_test.go</code> and run <code>go test -v profile_response_test.go</code>. Both rows should pass. Then replace <code>w.WriteHeader(status)</code> with <code>if status != http.StatusGatewayTimeout { w.WriteHeader(status) }</code> to simulate forgetting to write the status on the deadline path. Run again: the deadline row should report 200 instead of 504; the upstream row should still pass. Restore the original, then try the test against your own handler.</p>
+<p>This small fixture covers two failure paths, not cancellation, retry behavior, or how the timer expires.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "context"
+    "encoding/json"
+    "errors"
+    "fmt"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+)
+
+type upstreamStatusError struct{ status int }
+
+func (e upstreamStatusError) Error() string {
+    return fmt.Sprintf("upstream returned %d", e.status)
+}
+
+func profileHandler(lookup func(context.Context) error) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        err := lookup(r.Context())
+        if err == nil {
+            w.WriteHeader(http.StatusNoContent)
+            return
+        }
+        status, message := http.StatusBadGateway, "profile service unavailable"
+        if errors.Is(err, context.DeadlineExceeded) {
+            status, message = http.StatusGatewayTimeout, "profile lookup timed out"
+        }
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(status)
+        _ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+    }
+}
+
+func TestProfileFailureResponse(t *testing.T) {
+    cases := []struct {
+        name string
+        failure error
+        wantStatus int
+        wantMessage string
+    }{
+        {"local deadline", fmt.Errorf("retry wait: %w", context.DeadlineExceeded),
+            http.StatusGatewayTimeout, "profile lookup timed out"},
+        {"upstream returned 504", upstreamStatusError{504},
+            http.StatusBadGateway, "profile service unavailable"},
+    }
+    for _, tc := range cases {
+        t.Run(tc.name, func(t *testing.T) {
+            h := profileHandler(func(context.Context) error { return tc.failure })
+            req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+            rec := httptest.NewRecorder()
+            h.ServeHTTP(rec, req)
+            res := rec.Result()
+            defer res.Body.Close()
+
+            if res.StatusCode != tc.wantStatus {
+                t.Errorf("status = %d; want %d", res.StatusCode, tc.wantStatus)
+            }
+            if got := res.Header.Get("Content-Type"); got != "application/json" {
+                t.Errorf("Content-Type = %q; want application/json", got)
+            }
+            var body map[string]string
+            if err := json.Unmarshal(rec.Body.Bytes(), &amp;body); err != nil {
+                t.Fatalf("decode response: %v", err)
+            }
+            if len(body) != 1 || body["error"] != tc.wantMessage {
+                t.Errorf("JSON = %#v; want only error=%q", body, tc.wantMessage)
+            }
+        })
+    }
+}</code></pre>
+</details>
+<footer><p>Reference: <a href="../reference/GLOSSARY.html#profile-timeout-response-test">profile timeout response test</a> · <a href="https://pkg.go.dev/net/http#ResponseWriter">Go’s first-write rule</a>. Ask me to review your test if it passes against the classifier but fails against the handler.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>

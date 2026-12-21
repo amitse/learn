@@ -52,7 +52,14 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="in-flight-retry-cancellation">In-Flight Retry Cancellation (Lesson 84) <span class="new-badge">new</span></h2>
+<h2 id="profile-timeout-response-test">Profile Timeout Response Test (Lesson 89) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td><a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result"><code>rec.Result()</code></a></td><td>inspect the returned <code>Response</code></td><td>Returns an <code>*http.Response</code> with the status and headers captured by an <code>httptest.ResponseRecorder</code>. Call it after the handler returns; assert the fields the client relies on rather than comparing the entire response.</td></tr>
+  <tr><td>profile timeout response test</td><td>assert status and parsed JSON after injecting a rejected lookup</td><td>Run the handler with an injected lookup failure. Require 504 with the public timeout message for a wrapped local deadline, and 502 with the unavailable message for an exhausted upstream status error carrying 504. No timer or network is needed.</td></tr>
+</table>
+
+<h2 id="in-flight-retry-cancellation">In-Flight Retry Cancellation (Lesson 84)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>in-flight retry cancellation</td><td>aborting the same signal passed to the second <code>fetch</code></td><td>Caller cancellation after the second HTTP attempt has started. Attach the original context to that request; test by waiting for a second-attempt arrival signal, then canceling and checking <code>errors.Is(err, context.Canceled)</code>.</td></tr>

@@ -47,6 +47,9 @@
 - [HTTP Semantics (RFC 9110): 504 Gateway Timeout](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.5)
   Use for: deciding when a gateway reports an upstream lookup timeout to its caller.
 
+- [Go: `httptest.ResponseRecorder.Result`](https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result)
+  Use for: inspecting the response committed by a handler in an in-process test, without a listener.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
