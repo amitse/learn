@@ -26,6 +26,9 @@
 - [World Cube Association — Article 12: Notation](https://www.worldcubeassociation.org/regulations/#12a)
   Official reference for face turns, primes, and half-turns used in reproducible practice setups.
 
+- [J Perm — Beginner OLL case library](https://jperm.net/algs/2look/oll)
+  Diagrams show both top and side stickers; use the Sune case to practise distinguishing the two one-corner patterns.
+
 ## Wisdom (Communities)
 
 - [r/Cubers](https://reddit.com/r/Cubers)

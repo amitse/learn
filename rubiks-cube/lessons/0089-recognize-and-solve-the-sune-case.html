@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0089 — Recognize and Solve the Sune Case</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --text:#f3f2ef; --muted:#c3c8d5; --line:#46506a; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.4rem); line-height:1.06; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.25rem; margin:0 0 .5rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--gold); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+figure { margin:1rem 0; text-align:center; }
+.net { display:grid; grid-template-columns:repeat(3,1fr); gap:.25rem; width:9rem; margin:0 auto .5rem; }
+.net span { display:grid; place-items:center; background:#2d3447; border:1px solid var(--line); border-radius:.28rem; height:2.6rem; }
+.net .side { margin-top:.25rem; height:1.5rem; }
+.net .yellow { background:var(--gold); color:#241b00; font-weight:750; }
+.net .cue { outline:2px solid white; outline-offset:-4px; }
+figcaption { font-size:.88rem; }
+.moves { display:inline-block; padding:.4rem .65rem; background:var(--bg); color:var(--gold); border-radius:.35rem; font-size:1.1rem; font-weight:750; }
+ol { margin:.5rem 0; padding-left:1.35rem; } li + li { margin-top:.45rem; }
+fieldset { border:0; padding:0; margin:.8rem 0 0; min-width:0; }
+legend { padding:0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.45rem; }
+button { min-height:2.75rem; padding:.35rem .65rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--text); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Rubik’s Cube · Lesson 0089 · 6 minutes</p>
+  <h1>Recognize and Solve the Sune Case</h1>
+  <p class="muted">Use two stickers to tell when one sequence will finish the yellow face.</p>
+</header>
+<section aria-labelledby="read">
+  <h2 id="read">One corner up isn’t enough</h2>
+  <p>Start with both lower layers solved and the yellow cross facing up. If exactly one corner shows yellow on top, use <code>U</code> turns to bring it to <strong>front-left</strong>. Then look at the <strong>front-right corner</strong>: for Sune, its yellow sticker faces <em>you</em>, not to the right.</p>
+  <figure>
+    <div class="net" role="img" aria-label="Top view with the front nearest you. The only yellow-up corner is front-left. On the strip of front-face stickers, the rightmost sticker is yellow.">
+      <span>–</span><span class="yellow">Y</span><span>–</span>
+      <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span>
+      <span class="yellow cue">Y</span><span class="yellow">Y</span><span>–</span>
+      <span class="side">–</span><span class="side">–</span><span class="side yellow cue">Y</span>
+    </div>
+    <figcaption>Top face above; front-face top row below. Y = yellow. The two outlined stickers are your checks.</figcaption>
+  </figure>
+  <p>Both checks pass? Keep that front and do Sune once:</p>
+  <p><code class="moves">R U R′ U R U2 R′</code></p>
+  <p>Look for <strong>nine yellow stickers up</strong> and both lower layers still solved. Side-colour matches come later. If the front-right sticker is yellow on the right instead, don’t use Sune from this hold.</p>
+  <p class="muted">Sources: <a href="https://jperm.net/algs/2look/oll">J Perm’s illustrated Sune case</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA face-turn notation</a></p>
+</section>
+<section aria-labelledby="practice">
+  <h2 id="practice">Make the case, then solve it</h2>
+  <ol>
+    <li>On a solved physical or virtual cube, hold yellow up and choose a front. Keep it fixed. Make the case with <code>R U2 R′ U′ R U′ R′</code>. This is the <strong>setup</strong>, not the solving sequence.</li>
+    <li>Check the two outlined stickers against your cube, then do Sune. This setup starts from solved, so it should return to fully solved. On a real scramble, the yellow face can be complete while the top-layer side colours still don’t match.</li>
+    <li>Try it again with a twist: add <code>U2</code> after the setup. Find the one yellow-up corner, decide which turn returns it to front-left, then recheck the front sticker before running Sune.</li>
+  </ol>
+  <p>If your stickers don’t match the diagram, ask me. Tell me which corner is yellow-up and which way the front-right corner’s yellow sticker faces.</p>
+</section>
+<section aria-labelledby="quick">
+  <h2 id="quick">Quick check</h2>
+  <noscript><p>Check your answers: yellow on the right is not the Sune hold. A top-face half-turn during setup leaves the cross yellow-up.</p></noscript>
+  <div id="quiz" hidden>
+    <fieldset>
+      <legend>1. The only yellow-up corner is front-left, but the front-right corner shows yellow on the right. Do you run Sune now?</legend>
+      <div class="choices">
+        <button type="button" data-feedback="Not yet. A lone yellow-up corner at front-left is only the first check.">Yes</button>
+        <button type="button" data-correct data-feedback="Right. Yellow at front-right must face you. This is a different corner pattern.">No</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>2. In the drill, a U2 moved the lone yellow-up corner to back-right. How do you bring it back to front-left without changing the front?</legend>
+      <div class="choices">
+        <button type="button" data-correct data-feedback="Exactly. A half-turn moves it to the opposite corner. All four cross edges still face up.">U2</button>
+        <button type="button" data-feedback="A quarter-turn moves it to an adjacent corner, not the opposite one.">U</button>
+        <button type="button" data-feedback="A quarter-turn moves it to an adjacent corner, not the opposite one.">U′</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+  </div>
+</section>
+<p class="muted"><a href="../reference/GLOSSARY.html#sune-hold">Glossary: Sune</a> · <a href="0088-check-the-yellow-cross-before-corners.html">Previous: Check the Yellow Cross Before Corners</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>

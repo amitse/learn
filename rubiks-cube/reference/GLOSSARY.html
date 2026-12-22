@@ -118,15 +118,14 @@
 
 <h2>Yellow Corner Orientation (OLL Step 2)</h2>
 <dl>
-  <dt>Sune</dt><dd><code>R U R′ U R U2 R′</code> — orients yellow corners when the one correct corner (yellow-up) is at back-left (UBL). Named after speed-cuber Sune Berger. In 2-Look OLL, Sune solves the UBL case with one execution.</dd>
-  <dt>Anti-Sune</dt><dd><code>R′ U′ R U′ R′ U2 R</code> — the exact mirror of Sune. Use when the one correct corner is at back-right (UBR). Every move is the prime/inverse of the corresponding Sune move.</dd>
-  <dt>2-Look OLL</dt><dd>An efficient subset of OLL using only 2 algorithms (Sune + Anti-Sune) plus the yellow cross algorithm. Solves OLL in at most 2 looks / 2 algorithm executions. Full OLL has 57 algorithms; 2-Look OLL reduces this to 3 algorithms total (including yellow cross).</dd>
-  <dt>OCLL</dt><dd>"Orientation of Corners, Last Layer" — the second look in 2-Look OLL. After the yellow cross exists, OCLL orients the 4 corner pieces so yellow faces up on all of them. Solved with Sune or Anti-Sune based on which corner has yellow on top and where it sits.</dd>
-  <dt>BR (corner)</dt><dd>The back-right corner of the top face. When applying Sune, a yellow-facing sticker must be at BR first. Sune leaves this corner unchanged.</dd>
-  <dt>UBL / UBR</dt><dd>Top-Back-Left and Top-Back-Right — the two setup positions for 2-Look OLL. UBL = use Sune; UBR = use Anti-Sune. Achieved by rotating the whole cube (y / y'), never the U layer.</dd>
+  <dt id="sune-hold">Sune</dt><dd>With the yellow cross done, hold the cube so the only yellow-up corner is at front-left (UFL). Check that the front-right corner (UFR) shows yellow on its <em>front</em> sticker, not its right sticker. Then <code>R U R′ U R U2 R′</code> orients all four corners in one pass. <a href="../lessons/0089-recognize-and-solve-the-sune-case.html">Practise the Sune hold</a>.</dd>
+  <dt>Anti-Sune</dt><dd>The other one-yellow-up-corner pattern. With the lone yellow-up corner at front-left, the front-right corner shows yellow on the right, not the front. Its solving hold depends on the chosen algorithm.</dd>
+  <dt>2-Look OLL</dt><dd>Orient the last layer in two stages: edges first, corners second. The corner stage has seven unsolved patterns, including Sune and Anti-Sune. See <a href="https://jperm.net/algs/2look/oll">J Perm’s illustrated case library</a>.</dd>
+  <dt>OCLL</dt><dd>Orientation of the last-layer corners after making the yellow cross. The goal is to face all four yellow corner stickers up without necessarily putting the pieces in their final positions.</dd>
+  <dt>UFL / UFR / UBL / UBR</dt><dd>Up-front-left, up-front-right, up-back-left, and up-back-right. These names identify corner positions relative to your current front, not which way a sticker faces.</dd>
   <dt>U2</dt><dd>180° turn of the U (top) face. The key move in Sune (before the final R′) that distinguishes it from the Right Trigger variants.</dd>
-  <dt>OLL Step 2</dt><dd>Orienting the 4 yellow corners after the Yellow Cross is formed. Complete when all 9 top-face stickers show yellow. In 2-Look OLL, solved using Sune or Anti-Sune.</dd>
-  <dt>0-corner case (OLL)</dt><dd>A state where no yellow corner sticker faces up after the yellow cross. Apply Sune from any hold once — this always produces a 1-correct-corner case which is then solved with Sune or Anti-Sune.</dd>
+  <dt>OLL Step 2</dt><dd>Orienting the four yellow corners after the yellow cross is formed. Complete when all nine top-face stickers show yellow.</dd>
+  <dt>0-corner case (OLL)</dt><dd>A state where no yellow corner sticker faces up after the yellow cross. Check the side stickers to distinguish the possible patterns.</dd>
 </dl>
 
 
