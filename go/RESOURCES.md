@@ -50,6 +50,9 @@
 - [Go: `httptest.ResponseRecorder.Result`](https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result)
   Use for: inspecting the response committed by a handler in an in-process test, without a listener.
 
+- [Go: `slog.JSONHandler.Handle`](https://pkg.go.dev/log/slog#JSONHandler.Handle) and [`json.Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)
+  Use for: verifying one captured structured log event, including how `slog` renders an error attribute and how Go decodes selected fields into a struct.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

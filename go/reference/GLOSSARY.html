@@ -52,7 +52,13 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="profile-timeout-response-test">Profile Timeout Response Test (Lesson 89) <span class="new-badge">new</span></h2>
+<h2 id="profile-timeout-log-test">Private Timeout Log Test (Lesson 90) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>private timeout log test</td><td>assert the timeout event from an injected JSON log sink</td><td>Inject a wrapped lookup deadline and a buffer-backed <a href="https://pkg.go.dev/log/slog#JSONHandler.Handle"><code>slog.JSONHandler</code></a>. Decode the single record and assert its warning level, timeout-specific message, and safe diagnostic cause in <code>error</code>. Keep the public 504 assertion separate.</td></tr>
+</table>
+
+<h2 id="profile-timeout-response-test">Profile Timeout Response Test (Lesson 89)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td><a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result"><code>rec.Result()</code></a></td><td>inspect the returned <code>Response</code></td><td>Returns an <code>*http.Response</code> with the status and headers captured by an <code>httptest.ResponseRecorder</code>. Call it after the handler returns; assert the fields the client relies on rather than comparing the entire response.</td></tr>

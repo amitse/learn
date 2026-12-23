@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 90 — Test the Private Profile Timeout Log</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #edf0f7; --muted: #b9c2d4; --line: #444e65; --accent: #87e8d2; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 62rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 4rem; }
+a, .eyebrow, h3 { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-weight: 750; font-size: .78rem; margin-top: 2rem; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.04; letter-spacing: -.05em; max-width: 18ch; margin: .2em 0; }
+.lead { font-size: 1.15rem; max-width: 57ch; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.25rem 0; padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; }
+h2 { font-size: 1.25rem; margin: 0; } h3 { font-size: .88rem; margin: 0; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare > div { min-width: 0; padding: .8rem; background: var(--bg); border-radius: .5rem; }
+pre { background: var(--bg); padding: .85rem; border-radius: .5rem; overflow: auto; font-size: .85rem; line-height: 1.55; }
+.compare pre { margin: .5rem 0 0; padding: 0; }
+summary { font-weight: 750; cursor: pointer; }
+button { display: block; margin: .5rem 0; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .45rem; color: var(--text); background: var(--bg); font: inherit; text-align: left; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.feedback { min-height: 1.65em; margin-bottom: 0; } .correct { color: var(--accent); } .incorrect { color: #ffc199; }
+@media (max-width: 44rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0090 · 7 minutes</p>
+<h1>Test the Private Profile Timeout Log</h1>
+<p class="lead">A client can get the right 504 while your operators lose the timeout event. Test the log separately so you can catch that regression before you ship.</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Assert the event, not the log line</h2>
+<p><a href="0089-test-the-profile-timeout-response.html">Lesson 89</a> checks the HTTP response. Reuse its lookup stub to return a wrapped <code>context.DeadlineExceeded</code>, but inject a logger backed by a fresh <code>bytes.Buffer</code>. Run the handler once and inspect the log buffer, not the HTTP recorder.</p>
+<p><a href="https://pkg.go.dev/log/slog#JSONHandler.Handle"><code>slog.JSONHandler</code></a> writes one JSON object per event and renders an error attribute as a string. In this focused fixture, <a href="https://pkg.go.dev/encoding/json#Unmarshal"><code>json.Unmarshal</code></a> can decode the entire buffer as one object: a missing record or an extra JSON record makes decoding fail. Check the warning level, the timeout-specific message, and the known wrapped cause. Ignore timestamps and key order.</p>
+<div class="compare">
+<div><h3>TypeScript · Jest and a JSON log sink</h3><pre><code>// Run one request with a fresh sink.
+expect(JSON.parse(sink.text())).toMatchObject({
+  level: "WARN",
+  msg: "profile lookup deadline exceeded",
+  error: failure.message,
+});</code></pre></div>
+<div><h3>Go · slog and a buffer</h3><pre><code>var logs bytes.Buffer
+logger := slog.New(slog.NewJSONHandler(&amp;logs, nil))
+// Inject logger and run one request.
+// Decode into a struct with tags for
+// level, msg, and error; compare the fields.</code></pre></div>
+</div>
+<p>The public message stays <code>profile lookup timed out</code>. The fixture uses a safe synthetic cause; don’t put credentials or raw sensitive inputs in error attributes, even in server logs.</p>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>A refactor keeps the 504 and public JSON intact but relabels the warning as a generic profile failure. What catches it?</p>
+<button type="button" data-feedback="The HTTP contract hasn’t changed; that test should still pass.">Check the recorded HTTP status and JSON.</button>
+<button type="button" data-correct="true" data-feedback="The log’s stable message lets operators distinguish deadline exhaustion from an ordinary dependency failure.">Decode the record and assert its timeout-specific message.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>Which assertion verifies that the warning retains the useful part of the wrapped cause?</p>
+<button type="button" data-correct="true" data-feedback="The named error attribute should retain the known wrapper text and sentinel message. The fixture controls that input.">Compare the decoded <code>error</code> field with the injected error’s text.</button>
+<button type="button" data-feedback="A substring search can succeed if the cause appears in the wrong field or in an unrelated record.">Search the whole buffer for <code>deadline exceeded</code>.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. Check the decoded event message. 2. Compare the decoded error field with the injected error’s text.</p></noscript>
+<details><summary>Try it in Go: keep the 504, break the event</summary>
+<p>Save this as <code>profile_timeout_log_test.go</code> and run <code>go test -v profile_timeout_log_test.go</code>. Then change only the warning message in <code>WarnContext</code> to <code>profile lookup failed</code>. Run it again: the test should fail on the log event even though the fixture still writes 504. Restore the message and rerun.</p>
+<p>This fixture covers only the timeout branch. Keep Lesson 89’s response test and your existing handling for other errors.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "bytes"
+    "context"
+    "encoding/json"
+    "errors"
+    "fmt"
+    "log/slog"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+)
+
+func timeoutHandler(logger *slog.Logger, lookup func(context.Context) error) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        ctx := r.Context()
+        err := lookup(ctx)
+        if !errors.Is(err, context.DeadlineExceeded) {
+            return // Other paths omitted in this fixture.
+        }
+        logger.WarnContext(ctx, "profile lookup deadline exceeded", "error", err)
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusGatewayTimeout)
+        _ = json.NewEncoder(w).Encode(map[string]string{
+            "error": "profile lookup timed out",
+        })
+    }
+}
+
+func TestProfileTimeoutLog(t *testing.T) {
+    var logs bytes.Buffer
+    logger := slog.New(slog.NewJSONHandler(&amp;logs, nil))
+    failure := fmt.Errorf("retry wait: %w", context.DeadlineExceeded)
+    handler := timeoutHandler(logger, func(context.Context) error { return failure })
+    req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+    handler.ServeHTTP(httptest.NewRecorder(), req)
+
+    var got struct {
+        Level string `json:"level"`
+        Msg   string `json:"msg"`
+        Error string `json:"error"`
+    }
+    if err := json.Unmarshal(logs.Bytes(), &amp;got); err != nil {
+        t.Fatalf("want one JSON log event: %v", err)
+    }
+    if got.Level != "WARN" || got.Msg != "profile lookup deadline exceeded" {
+        t.Errorf("unexpected timeout event: level=%q msg=%q", got.Level, got.Msg)
+    }
+    if got.Error != failure.Error() {
+        t.Errorf("logged error = %q; want %q", got.Error, failure.Error())
+    }
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#profile-timeout-log-test">private timeout log test</a>. Ask me to review which fields your operators rely on before you turn them into assertions.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>
