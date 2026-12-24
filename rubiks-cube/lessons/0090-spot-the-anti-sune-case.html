@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0090 — Spot the Anti-Sune Case</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --ink:#f3f2ef; --muted:#c3c8d5; --line:#525b74; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.4rem); line-height:1.06; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.25rem; margin:0 0 .5rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--gold); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+.compare { display:flex; flex-wrap:wrap; justify-content:center; gap:1.4rem; margin:1.2rem 0; }
+figure { margin:0; min-width:9rem; text-align:center; }
+.net { display:grid; grid-template-columns:repeat(3,1.7rem) 1.35rem; grid-template-rows:repeat(3,1.7rem) 1.35rem; gap:.18rem; width:max-content; margin:.35rem auto; font:700 .83rem/1 system-ui,sans-serif; }
+.net span { display:grid; place-items:center; background:#30374c; border-radius:.18rem; }
+.net .yellow { background:var(--gold); color:#241b00; }
+.net .cue { outline:2px solid #fff; outline-offset:-4px; }
+.net .blank { visibility:hidden; }
+figcaption { font-size:.86rem; }
+.moves { display:inline-block; padding:.2rem .45rem; background:var(--bg); color:var(--gold); border-radius:.25rem; }
+ol { margin:.5rem 0; padding-left:1.35rem; } li + li { margin-top:.48rem; }
+fieldset { border:0; border-top:1px solid var(--line); padding:.6rem 0 0; margin:.75rem 0 0; min-width:0; }
+legend { padding:0 .25rem 0 0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { min-height:2.75rem; padding:.35rem .65rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--ink); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Rubik’s Cube · Lesson 0090 · 5 minutes</p>
+  <h1>Spot the Anti-Sune Case</h1>
+  <p class="muted">Tell the two one-corner patterns apart so you don’t run Sune on the wrong one.</p>
+</header>
+<section aria-labelledby="read">
+  <h2 id="read">Same top. Different side sticker.</h2>
+  <p>Start with both lower layers solved and the yellow cross facing up. If exactly one corner shows yellow on top, keep the front fixed and use <code>U</code> turns to bring that corner to <strong>front-left</strong>.</p>
+  <p>Look at the <strong>front-right corner</strong>. If its yellow sticker faces you, it’s <strong>Sune</strong>. If it faces right, it’s <strong>Anti-Sune</strong>. The view from directly above doesn’t tell them apart.</p>
+  <div class="compare">
+    <figure>
+      <strong>Sune</strong>
+      <div class="net" role="img" aria-label="Only the front-left corner is yellow on top. Yellow on the front-right corner faces front.">
+        <span>–</span><span class="yellow">Y</span><span>–</span><span class="blank"></span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span><span class="blank"></span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span>–</span><span>–</span>
+        <span class="blank"></span><span class="blank"></span><span class="yellow cue">Y</span><span class="blank"></span>
+      </div>
+      <figcaption>Yellow faces front.</figcaption>
+    </figure>
+    <figure>
+      <strong>Anti-Sune</strong>
+      <div class="net" role="img" aria-label="Only the front-left corner is yellow on top. Yellow on the front-right corner faces right.">
+        <span>–</span><span class="yellow">Y</span><span>–</span><span class="blank"></span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span><span class="blank"></span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span>–</span><span class="yellow cue">Y</span>
+        <span class="blank"></span><span class="blank"></span><span>–</span><span class="blank"></span>
+      </div>
+      <figcaption>Yellow faces right.</figcaption>
+    </figure>
+  </div>
+  <p class="muted">Y = yellow. The 3×3 grid is the top face. The two squares outside the grid are the same corner’s front sticker (below) and right sticker (to the right).</p>
+</section>
+<section aria-labelledby="practice">
+  <h2 id="practice">Make Anti-Sune and name it</h2>
+  <ol>
+    <li>On a solved physical or virtual cube, hold yellow up and choose a front. Do <code class="moves">R U R′ U R U2 R′</code> to <em>create</em> the practice case. Confirm the cross stays yellow-up and the lone yellow-up corner is now at back-right.</li>
+    <li>Keep the same front and do <code>U2</code> to move that corner to front-left. Point to the yellow sticker on the front-right corner and name the pattern. Check it against the diagrams.</li>
+    <li>Stop at recognition: don’t run Sune again from this hold. The goal today is to choose the right case before making any solving moves.</li>
+  </ol>
+  <p class="muted">Sources: <a href="https://jperm.net/algs/2look/oll">J Perm’s Sune and Antisune diagrams</a> (the diagrams may use different holds) · <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA face-turn notation</a></p>
+</section>
+<section aria-labelledby="quick">
+  <h2 id="quick">Quick check</h2>
+  <noscript><p>Self-check: with the lone yellow-up corner at front-left, right-facing yellow on the front-right corner means Anti-Sune. If you’ve only checked the top, look at that corner’s side stickers first.</p></noscript>
+  <div id="quiz" hidden>
+    <fieldset>
+      <legend>1. The lone yellow-up corner is front-left. At front-right, yellow faces right. What do you call it?</legend>
+      <div class="choices">
+        <button type="button" data-feedback="Not this hold. For Sune, the yellow sticker at front-right faces you.">Sune</button>
+        <button type="button" data-correct data-feedback="Right. Yellow faces right at front-right: that’s Anti-Sune.">Anti-Sune</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>2. You’ve moved the lone yellow-up corner to front-left but only looked down at the top. What’s your next move?</legend>
+      <div class="choices">
+        <button type="button" data-correct data-feedback="Yes. The top looks the same in both cases. The side sticker decides.">Check the front-right side stickers</button>
+        <button type="button" data-feedback="Pause. One yellow-up corner doesn’t tell you which sequence to use.">Run Sune</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+  </div>
+</section>
+<p class="muted">If your cube doesn’t match either picture, ask me. Tell me where the lone yellow-up corner is and which way yellow faces at front-right.</p>
+<p class="muted"><a href="../reference/GLOSSARY.html#anti-sune-hold">Glossary: Anti-Sune</a> · <a href="0089-recognize-and-solve-the-sune-case.html">Previous: Recognize and Solve the Sune Case</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>
