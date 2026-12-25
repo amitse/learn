@@ -52,7 +52,13 @@
 <h1>Go Glossary</h1>
 <p class="sub">Terms introduced across lessons. Use this as a quick reference while reading Go code.</p>
 
-<h2 id="profile-timeout-log-test">Private Timeout Log Test (Lesson 90) <span class="new-badge">new</span></h2>
+<h2 id="inbound-request-cancellation">Inbound Request Cancellation (Lesson 91) <span class="new-badge">new</span></h2>
+<table>
+  <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
+  <tr><td>inbound request cancellation</td><td>the caller-only <code>AbortSignal</code> is aborted</td><td>On lookup failure, inspect <a href="https://pkg.go.dev/net/http#Request.Context"><code>r.Context()</code></a>. If its <code>Err()</code> is <code>context.Canceled</code>, this route returns before writing an error response. A child lookup’s canceled error alone does not establish that the inbound request was canceled.</td></tr>
+</table>
+
+<h2 id="profile-timeout-log-test">Private Timeout Log Test (Lesson 90)</h2>
 <table>
   <tr><th>Term</th><th>TS Equivalent</th><th>Meaning</th></tr>
   <tr><td>private timeout log test</td><td>assert the timeout event from an injected JSON log sink</td><td>Inject a wrapped lookup deadline and a buffer-backed <a href="https://pkg.go.dev/log/slog#JSONHandler.Handle"><code>slog.JSONHandler</code></a>. Decode the single record and assert its warning level, timeout-specific message, and safe diagnostic cause in <code>error</code>. Keep the public 504 assertion separate.</td></tr>

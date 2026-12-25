@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 91 — Distinguish Request Cancellation from Timeout</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #edf0f7; --muted: #b8c2d6; --line: #444e65; --accent: #87e8d2; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 62rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 4rem; }
+a, .eyebrow, h3 { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-weight: 750; font-size: .78rem; margin-top: 2rem; }
+h1 { font-size: clamp(2.35rem, 7vw, 4.2rem); line-height: 1.04; letter-spacing: -.05em; max-width: 19ch; margin: .2em 0; }
+.lead { font-size: 1.15rem; max-width: 57ch; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.25rem 0; padding: 1rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; }
+h2 { font-size: 1.25rem; margin: 0; } h3 { font-size: .88rem; margin: 0; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare > div { min-width: 0; padding: .8rem; background: var(--bg); border-radius: .5rem; }
+pre { background: var(--bg); padding: .85rem; border-radius: .5rem; overflow: auto; font-size: .85rem; line-height: 1.55; }
+.compare pre { margin: .5rem 0 0; padding: 0; }
+summary { font-weight: 750; cursor: pointer; }
+button { display: block; margin: .5rem 0; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .45rem; color: var(--text); background: var(--bg); font: inherit; text-align: left; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.feedback { min-height: 1.65em; margin-bottom: 0; } .correct { color: var(--accent); } .incorrect { color: #ffc199; }
+@media (max-width: 44rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0091 · 7 minutes</p>
+<h1>Distinguish Request Cancellation from Timeout</h1>
+<p class="lead">Check which context ended before turning a failed profile lookup into a 504.</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Read the incoming context before classifying the lookup error</h2>
+<p><a href="0088-map-a-lookup-deadline-to-504.html">Lesson 88</a> maps an expired lookup budget to 504. That’s still the right answer when the incoming request is active. But if the incoming request is already canceled when the lookup fails, this route returns without attempting to write an error response or emitting the timeout warning.</p>
+<p>Check <a href="https://pkg.go.dev/net/http#Request.Context"><code>r.Context()</code></a>, not the child context created for the lookup. Go cancels the incoming request’s context when the client connection closes or the HTTP/2 request is canceled. Middleware may also cancel it, so <code>context.Canceled</code> is a cancellation signal, not proof of a disconnect. A child operation can return a wrapped <code>context.Canceled</code> while the incoming context is still active; keep that case on the ordinary failure path.</p>
+<div class="compare">
+<div><h3>TypeScript · inbound AbortSignal</h3><pre><code>// Framework exposes a caller-only signal.
+// This is the lookup failure path.
+if (incomingSignal.aborted) return;
+// Classify the lookup error next.</code></pre></div>
+<div><h3>Go · incoming request context</h3><pre><code>// Inside the lookup failure path:
+if r.Context().Err() == context.Canceled {
+    return
+}
+// Check the returned error next.</code></pre></div>
+</div>
+<p>The <a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/aborted">TypeScript signal</a> here represents caller cancellation only. Go’s <a href="https://pkg.go.dev/context#Context"><code>Context.Err()</code></a> distinguishes cancellation from an expired deadline, so don’t replace the guard with <code>Err() != nil</code>. For the returned lookup error, use <a href="https://pkg.go.dev/errors#Is"><code>errors.Is</code></a> to recognize a deadline through wrapping. This is a decision based on the state at the check; cancellation may still happen afterward.</p>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>The lookup returns a wrapped <code>context.DeadlineExceeded</code>, and the incoming context now reports <code>context.Canceled</code>. What does this handler do?</p>
+<button type="button" data-feedback="The returned error describes the lookup. The route first checks whether the incoming request is still active.">Write 504 because the lookup wrapped a deadline error.</button>
+<button type="button" data-correct="true" data-feedback="At this check, inbound cancellation takes precedence over mapping the lookup error to a response.">Return without writing an error response.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>The lookup returns <code>context.Canceled</code>, but <code>r.Context().Err()</code> is <code>nil</code>. Is this inbound cancellation?</p>
+<button type="button" data-correct="true" data-feedback="The lookup error alone does not say who canceled. The incoming context is still active; use the route’s ordinary failure path.">No. The incoming context is still active.</button>
+<button type="button" data-feedback="A dependency can cancel its own work without canceling the incoming request.">Yes. Any canceled lookup means the caller left.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. Return without writing an error response. 2. No; use the ordinary failure path.</p></noscript>
+<details><summary>Try it in Go: make the cancellation guard fail</summary>
+<p>Save this as <code>profile_cancellation_test.go</code> and run <code>go test -v profile_cancellation_test.go</code>. The fixture uses a stub instead of a real timer or network connection. Remove the guard that checks the incoming context and rerun: the first case should now attempt a 504. Restore the guard and rerun.</p>
+<p>The writer spy records whether the handler tried to write. A returned handler with no explicit write is not itself an HTTP status; a default 200 in a recorder is not evidence that your code wrote one. This fixture uses status-only failures; keep your existing JSON and logging code in the real route.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "context"
+    "errors"
+    "fmt"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+)
+
+func profileHandler(lookup func(context.Context) error) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        ctx := r.Context()
+        err := lookup(ctx)
+        switch {
+        case err == nil:
+            w.WriteHeader(http.StatusNoContent)
+        case ctx.Err() == context.Canceled:
+            return
+        case errors.Is(err, context.DeadlineExceeded):
+            http.Error(w, "profile lookup timed out", http.StatusGatewayTimeout)
+        default:
+            http.Error(w, "profile temporarily unavailable", http.StatusBadGateway)
+        }
+    }
+}
+
+// A zero status means the handler never tried to write.
+type writeSpy struct {
+    http.ResponseWriter
+    status int
+}
+
+func (w *writeSpy) WriteHeader(status int) {
+    if w.status == 0 {
+        w.status = status
+    }
+    w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *writeSpy) Write(p []byte) (int, error) {
+    if w.status == 0 {
+        w.status = http.StatusOK
+    }
+    return w.ResponseWriter.Write(p)
+}
+
+func TestProfileFailure(t *testing.T) {
+    for _, tc := range []struct {
+        name string
+        cancelIncoming bool
+        lookupErr error
+        wantStatus int
+    }{
+        {"incoming canceled before handler maps deadline", true, context.DeadlineExceeded, 0},
+        {"active incoming request with expired lookup", false, context.DeadlineExceeded, http.StatusGatewayTimeout},
+        {"active incoming request with canceled lookup", false, context.Canceled, http.StatusBadGateway},
+    } {
+        t.Run(tc.name, func(t *testing.T) {
+            req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+            ctx, cancel := context.WithCancel(req.Context())
+            defer cancel()
+            handler := profileHandler(func(context.Context) error {
+                if tc.cancelIncoming {
+                    cancel()
+                }
+                return fmt.Errorf("lookup: %w", tc.lookupErr)
+            })
+            w := &amp;writeSpy{ResponseWriter: httptest.NewRecorder()}
+            handler.ServeHTTP(w, req.WithContext(ctx))
+            if w.status != tc.wantStatus {
+                t.Errorf("write status = %d; want %d (0 means no write)", w.status, tc.wantStatus)
+            }
+        })
+    }
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#inbound-request-cancellation">inbound request cancellation</a>. Ask me to review where the cancellation guard belongs in your handler.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>

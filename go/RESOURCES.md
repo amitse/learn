@@ -53,6 +53,9 @@
 - [Go: `slog.JSONHandler.Handle`](https://pkg.go.dev/log/slog#JSONHandler.Handle) and [`json.Unmarshal`](https://pkg.go.dev/encoding/json#Unmarshal)
   Use for: verifying one captured structured log event, including how `slog` renders an error attribute and how Go decodes selected fields into a struct.
 
+- [Go: `http.Request.Context`](https://pkg.go.dev/net/http#Request.Context) and [MDN: `AbortSignal.aborted`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/aborted)
+  Use for: checking the incoming request’s cancellation separately from a dependency’s error.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
