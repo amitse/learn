@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0091 — Solve the Anti-Sune Case</title>
+<style>
+:root { color-scheme:dark; --bg: #0f1117; --surface: #1a1d27; --ink:#f4f3ef; --muted:#c3c8d5; --line:#525b74; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.4rem); line-height:1.06; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.25rem; margin:0 0 .5rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--gold); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+.compare { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.65rem 1rem; margin:1.2rem 0; text-align:center; }
+figure { margin:0; }
+.net { display:grid; grid-template-columns:repeat(3,1.55rem); gap:.16rem; width:max-content; margin:.35rem auto; font:700 .82rem/1 system-ui,sans-serif; }
+.net span { aspect-ratio:1; display:grid; place-items:center; background:#30374c; border-radius:.18rem; }
+.net .yellow { background:var(--gold); color:#241b00; }
+.net .cue { outline:2px solid currentColor; outline-offset:-4px; }
+figcaption { font-size:.86rem; }
+.moves { display:inline-block; padding:.2rem .45rem; background:var(--bg); color:var(--gold); border-radius:.25rem; font-size:1.1em; }
+ol { margin:.5rem 0; padding-left:1.35rem; } li + li { margin-top:.48rem; }
+fieldset { border:0; border-top:1px solid var(--line); padding:.6rem 0 0; margin:.75rem 0 0; min-width:0; }
+legend { padding:0 .25rem 0 0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { min-height:2.75rem; padding:.35rem .65rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--ink); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Rubik’s Cube · Lesson 0091 · 5 minutes</p>
+  <h1>Solve the Anti-Sune Case</h1>
+  <p class="muted">Move from the recognition hold to the solving hold, then finish the yellow face in one pass.</p>
+</header>
+<section aria-labelledby="solve">
+  <h2 id="solve">Recognize at front-left. Solve at back-right.</h2>
+  <p>Start with both lower layers solved and the yellow cross up. In the familiar recognition hold, the only yellow-up corner is <strong>front-left</strong> and the yellow sticker at front-right faces <strong>right</strong>. That’s Anti-Sune.</p>
+  <div class="compare">
+    <figure>
+      <div class="net" role="img" aria-label="Recognition hold: the only yellow-up corner is front-left.">
+        <span>–</span><span class="yellow">Y</span><span>–</span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span>
+        <span class="yellow cue">Y</span><span class="yellow">Y</span><span>–</span>
+      </div>
+      <figcaption>Recognition hold</figcaption>
+    </figure>
+    <strong><code>U2</code> →</strong>
+    <figure>
+      <div class="net" role="img" aria-label="Solving hold: the only yellow-up corner is back-right.">
+        <span>–</span><span class="yellow">Y</span><span class="yellow cue">Y</span>
+        <span class="yellow">Y</span><span class="yellow">Y</span><span class="yellow">Y</span>
+        <span>–</span><span class="yellow">Y</span><span>–</span>
+      </div>
+      <figcaption>Solving hold</figcaption>
+    </figure>
+  </div>
+  <p class="muted">Top view, front nearest you. Y = yellow. The outlined sticker is the lone yellow-up corner.</p>
+  <p>Keep the same front and turn <em>only the top face</em> a half-turn (<code>U2</code>). With that corner now at <strong>back-right</strong>, do:</p>
+  <p><code class="moves">R U2 R′ U′ R U′ R′</code></p>
+  <p>Check for <strong>nine yellow stickers facing up</strong> and both lower layers still solved. The top-layer side colours don’t have to match their centres yet; that’s a later step.</p>
+  <p class="muted">Sources: <a href="https://jperm.net/algs/2look/oll">J Perm’s Antisune diagram and first algorithm</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a1">WCA face-turn notation</a></p>
+</section>
+<section aria-labelledby="practice">
+  <h2 id="practice">Make the case, then solve it</h2>
+  <ol>
+    <li>On a solved physical or virtual cube, hold yellow up and choose a front. Do <code>R U R′ U R U2 R′</code> (Sune), then <code>U2</code>. This puts you in the recognition hold. Check both stickers before going on.</li>
+    <li>Turn <code>U2</code> again, keeping the same front. Check that the lone yellow-up corner is now at back-right, then do the Anti-Sune sequence above once.</li>
+    <li>This drill starts from solved, so Anti-Sune should return the cube all the way to solved: it undoes Sune once the setup half-turn has been undone. During a normal solve, judge this step by the yellow face and lower layers, not by whether the whole cube is solved.</li>
+  </ol>
+</section>
+<section aria-labelledby="quick">
+  <h2 id="quick">Quick check</h2>
+  <noscript><p>Self-check: from the recognition hold, use U2 before the sequence. Stop when all nine stickers face yellow-up and both lower layers are intact, even if the top-layer side colours differ.</p></noscript>
+  <div id="quiz" hidden>
+    <fieldset>
+      <legend>1. You’ve confirmed Anti-Sune with the lone yellow-up corner at front-left. What’s next?</legend>
+      <div class="choices">
+        <button type="button" data-feedback="Not from this hold. Move the lone yellow-up corner to the opposite corner first.">Run Anti-Sune right away</button>
+        <button type="button" data-correct data-feedback="Right. U2 puts the lone yellow-up corner at back-right without changing your front.">Turn U2, then run Anti-Sune</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>2. All nine stickers on top are yellow and both lower layers are solved, but some top-layer side colours don’t match. Did this step work?</legend>
+      <div class="choices">
+        <button type="button" data-correct data-feedback="Yes. The yellow face is oriented. Matching the top-layer pieces to their side centres is a separate step.">Yes, stop here</button>
+        <button type="button" data-feedback="Don’t repeat it. Side colours alone don’t say the yellow corners need orienting again.">No, run Anti-Sune again</button>
+      </div>
+      <p class="feedback" role="status"></p>
+    </fieldset>
+  </div>
+</section>
+<p class="muted">If the sequence doesn’t finish the yellow face, ask me. Tell me which corner was yellow-up just before the first <code>R</code>.</p>
+<p class="muted"><a href="../reference/GLOSSARY.html#anti-sune-hold">Glossary: Anti-Sune</a> · <a href="0090-spot-the-anti-sune-case.html">Previous: Spot the Anti-Sune Case</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>

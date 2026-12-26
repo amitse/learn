@@ -27,7 +27,7 @@
   Official reference for face turns, primes, and half-turns used in reproducible practice setups.
 
 - [J Perm — Beginner OLL case library](https://jperm.net/algs/2look/oll)
-  Diagrams show both top and side stickers; use the Sune case to practise distinguishing the two one-corner patterns.
+  Diagrams show both top and side stickers; compare the Sune and Antisune cases. The first Antisune algorithm is `R U2 R′ U′ R U′ R′`.
 
 ## Wisdom (Communities)
 
