@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 92 — Test That Cancellation Skips the Timeout Warning</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #edf0f7; --muted: #bfc8dc; --accent: #87e8d2; --line: #414c65; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 60rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 3rem; }
+h1 { font-size: clamp(2.35rem, 7vw, 4rem); line-height: 1.05; letter-spacing: -.045em; max-width: 19ch; margin: .2em 0; }
+h2 { font-size: 1.2rem; margin: 0; } h3 { font-size: .9rem; margin: 0; }
+a, h3, .eyebrow, .correct { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .15em; font-size: .78rem; font-weight: 750; margin-top: 2rem; }
+.lead { max-width: 57ch; font-size: 1.14rem; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare div, pre { min-width: 0; border-radius: .45rem; background: var(--bg); padding: .8rem; }
+pre { overflow: auto; font-size: .84rem; line-height: 1.55; }
+.compare pre { padding: 0; margin: .45rem 0 0; }
+button { display: block; margin: .5rem 0; padding: .55rem .75rem; font: inherit; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+summary { cursor: pointer; font-weight: 700; } .feedback { min-height: 1.6em; margin-bottom: 0; } .incorrect { color: #ffc199; }
+@media (max-width: 44rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0092 · 7 minutes</p>
+<h1>Test That Cancellation Skips the Timeout Warning</h1>
+<p class="lead">Protect your server’s timeout logs with two requests that return the same lookup error. Only one should warn.</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Keep the failure fixed; change who is still waiting</h2>
+<p><a href="0090-test-the-private-profile-timeout-log.html">Lesson 90</a> proved that an active request records a timeout warning. <a href="0091-distinguish-request-cancellation-from-timeout.html">Lesson 91</a> put inbound cancellation ahead of timeout handling. Now test that the guard also suppresses the warning, even when the lookup returns a wrapped <code>context.DeadlineExceeded</code>.</p>
+<ol>
+<li><strong>Still active → one timeout warning.</strong> This is your <em>positive control</em>: it confirms the handler can produce the event and the test can capture it.</li>
+<li><strong>Canceled before the lookup returns → zero timeout warnings.</strong> Call the <a href="https://pkg.go.dev/context#WithCancel">cancel function</a> inside the lookup stub, then return the same error. No sleeps or sockets needed.</li>
+</ol>
+<p>Count the specific <code>WARN</code> event by its stable message, not every line in the buffer. A cancellation debug event is allowed. Go’s <a href="https://pkg.go.dev/log/slog#JSONHandler"><code>slog.JSONHandler</code></a> writes one JSON object per record; a <a href="https://pkg.go.dev/encoding/json#Decoder.Decode"><code>json.Decoder</code></a> reads them in order. End-of-input is fine; malformed data fails the test instead of passing for silence.</p>
+<div class="compare">
+<div><h3>TypeScript · injected test log sink</h3><pre><code>// events is a fresh array for this case.
+const count = events.filter(e =&gt;
+  e.level === "WARN" &amp;&amp; e.msg === warning
+).length;
+expect(count).toBe(wantWarnings);</code></pre></div>
+<div><h3>Go · injected slog writer</h3><pre><code>// logs is a fresh buffer for this case.
+got := countTimeoutWarnings(t, &amp;logs)
+if got != wantWarnings {
+    t.Errorf("warnings = %d; want %d",
+        got, wantWarnings)
+}</code></pre></div>
+</div>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>Both cases capture zero warnings. Why does the test fail?</p>
+<button type="button" data-feedback="The still-active case must prove that a real timeout warning reaches the test sink.">It should pass; the canceled request didn’t log a warning.</button>
+<button type="button" data-correct="true" data-feedback="The active case expects one warning. Without it, a disconnected or misconfigured log sink could make the cancellation check pass for the wrong reason.">The positive control failed.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>The canceled request emits only <code>DEBUG: profile request canceled</code>. Does that break this test?</p>
+<button type="button" data-correct="true" data-feedback="The assertion forbids the timeout warning, not all logging for the request.">No. There are still zero matching warnings.</button>
+<button type="button" data-feedback="Requiring an empty buffer overstates the contract. The route can log cancellation without reporting a timeout.">Yes. The buffer must be empty.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. The positive control failed. 2. No; an unrelated debug record is allowed.</p></noscript>
+<details><summary>Go drill: make the canceled case fail on its own</summary>
+<p>Save this as <code>profile_cancellation_log_test.go</code> and run <code>go test -v profile_cancellation_log_test.go</code>. Then remove the marked cancellation guard and rerun: the active case should still pass, but the canceled case should report one warning instead of zero. Restore the guard and rerun.</p>
+<p>This fixture focuses on logging. Keep the real handler’s response and error handling, and leave their assertions in separate tests.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+    "bytes"
+    "context"
+    "encoding/json"
+    "errors"
+    "fmt"
+    "io"
+    "log/slog"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+)
+
+func profileHandler(log *slog.Logger, lookup func(context.Context) error) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        ctx := r.Context()
+        err := lookup(ctx)
+        // Remove this guard for the drill.
+        if ctx.Err() == context.Canceled {
+            log.DebugContext(ctx, "profile request canceled")
+            return
+        }
+        if errors.Is(err, context.DeadlineExceeded) {
+            log.WarnContext(ctx, "profile lookup deadline exceeded", "error", err)
+            w.WriteHeader(http.StatusGatewayTimeout)
+        }
+    }
+}
+
+func countTimeoutWarnings(t *testing.T, logs io.Reader) int {
+    t.Helper()
+    dec := json.NewDecoder(logs)
+    count := 0
+    for {
+        var event struct {
+            Level string `json:"level"`
+            Msg   string `json:"msg"`
+        }
+        err := dec.Decode(&amp;event)
+        if err == io.EOF {
+            return count
+        }
+        if err != nil {
+            t.Fatalf("decode captured log: %v", err)
+        }
+        if event.Level == "WARN" &amp;&amp; event.Msg == "profile lookup deadline exceeded" {
+            count++
+        }
+    }
+}
+
+func TestProfileCancellationLog(t *testing.T) {
+    failure := fmt.Errorf("retry wait: %w", context.DeadlineExceeded)
+    for _, tc := range []struct {
+        name         string
+        cancelCaller bool
+        wantWarnings int
+    }{
+        {"active", false, 1},
+        {"canceled", true, 0},
+    } {
+        t.Run(tc.name, func(t *testing.T) {
+            var logs bytes.Buffer
+            opts := &amp;slog.HandlerOptions{Level: slog.LevelDebug}
+            logger := slog.New(slog.NewJSONHandler(&amp;logs, opts))
+            req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+            ctx, cancel := context.WithCancel(req.Context())
+            defer cancel()
+
+            handler := profileHandler(logger, func(context.Context) error {
+                if tc.cancelCaller {
+                    cancel()
+                }
+                return failure
+            })
+            handler.ServeHTTP(httptest.NewRecorder(), req.WithContext(ctx))
+            if got := countTimeoutWarnings(t, &amp;logs); got != tc.wantWarnings {
+                t.Errorf("timeout warnings = %d; want %d", got, tc.wantWarnings)
+            }
+        })
+    }
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#log-test-positive-control">positive control for a log test</a>. Ask me to help adapt the two cases to your handler or review which event the test should count.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>

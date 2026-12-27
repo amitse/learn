@@ -1343,6 +1343,16 @@
     <td>Map the lookup’s timeout failure to <code>res.status(504)</code></td>
     <td>When this gateway’s lookup ends with an error matching <code>context.DeadlineExceeded</code>, return <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.5">504 Gateway Timeout</a> with a stable public message. Keep caller cancellation separate. An upstream response carrying 504 is not proof that the local deadline expired; for this route, an ordinary exhausted retry still maps to 502.</td>
   </tr>
+  <tr id="inbound-request-cancellation">
+    <td>inbound request cancellation</td>
+    <td>A caller-only <code>AbortSignal</code> reports <code>aborted</code></td>
+    <td><code>r.Context().Err() == context.Canceled</code> means the incoming context was canceled, not necessarily that the client disconnected. A canceled lookup alone does not establish inbound cancellation.</td>
+  </tr>
+  <tr id="log-test-positive-control">
+    <td>positive control for a log test</td>
+    <td>Require the expected event in the test sink for the non-aborted case</td>
+    <td>Prove your test can observe the event before asserting its absence in another case. For the same lookup deadline, require one timeout warning with an active request and zero after inbound cancellation. Count the specific event, not all captured records. See <a href="../lessons/0092-test-no-timeout-warning-after-cancellation.html">Lesson 92</a>.</td>
+  </tr>
 </table>
 
 </body>

@@ -56,6 +56,9 @@
 - [Go: `http.Request.Context`](https://pkg.go.dev/net/http#Request.Context) and [MDN: `AbortSignal.aborted`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/aborted)
   Use for: checking the incoming request’s cancellation separately from a dependency’s error.
 
+- [Go: `json.Decoder.Decode`](https://pkg.go.dev/encoding/json#Decoder.Decode) and [`slog.JSONHandler`](https://pkg.go.dev/log/slog#JSONHandler)
+  Use for: reading successive structured log records to test for a specific event without requiring an empty sink.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)
