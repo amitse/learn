@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0092 — Read Two Yellow-Up Corners</title>
+<style>
+:root { color-scheme:dark; --bg:#0f1117; --surface:#1a1d27; --ink:#f4f3ef; --muted:#c3c8d5; --line:#525b74; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.4rem); line-height:1.06; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.22rem; margin:0 0 .45rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted, figcaption { color:var(--muted); }
+a { color:var(--gold); text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+.compare { display:flex; flex-wrap:wrap; gap:1.5rem; margin:1rem 0; text-align:center; }
+figure { margin:0; }
+.net { display:grid; grid-template-columns:repeat(3,1.7rem); gap:.16rem; width:max-content; margin:.35rem auto; font:700 .82rem/1 system-ui,sans-serif; }
+.net span { aspect-ratio:1; display:grid; place-items:center; background:#30374c; border-radius:.18rem; }
+.net .cross,.net .corner { background:var(--gold); color:#241b00; }
+.net .corner { outline:2px solid currentColor; outline-offset:-4px; }
+code { white-space:nowrap; color:var(--gold); }
+ol { margin:.5rem 0; padding-left:1.4rem; } li+li { margin-top:.48rem; }
+fieldset { border:0; border-top:1px solid var(--line); padding:.65rem 0 0; margin:1rem 0 0; min-width:0; }
+legend { padding:0 .25rem 0 0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { min-height:2.75rem; padding:.35rem .7rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--ink); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Rubik’s Cube · Lesson 0092 · 5 minutes</p>
+<h1>Read Two Yellow-Up Corners</h1>
+<p class="muted">Before you turn, tell whether the two yellow-up corners share a side or sit across a diagonal.</p>
+</header>
+<section aria-labelledby="read">
+<h2 id="read">Same side or opposite corners?</h2>
+<p>Start with both lower layers solved and the yellow cross up. Look straight down and count <strong>only the four corner squares</strong>. If exactly two are yellow, check their positions:</p>
+<div class="compare">
+<figure>
+<div class="net" role="img" aria-label="Adjacent: yellow faces up at back-right and front-right.">
+<span>–</span><span class="cross">Y</span><span class="corner">Y</span>
+<span class="cross">Y</span><span class="cross">Y</span><span class="cross">Y</span>
+<span>–</span><span class="cross">Y</span><span class="corner">Y</span>
+</div>
+<figcaption><strong>Adjacent</strong> · same side</figcaption>
+</figure>
+<figure>
+<div class="net" role="img" aria-label="Diagonal: yellow faces up at back-left and front-right.">
+<span class="corner">Y</span><span class="cross">Y</span><span>–</span>
+<span class="cross">Y</span><span class="cross">Y</span><span class="cross">Y</span>
+<span>–</span><span class="cross">Y</span><span class="corner">Y</span>
+</div>
+<figcaption><strong>Diagonal</strong> · opposite corners</figcaption>
+</figure>
+</div>
+<p class="muted">Top view, front nearest you. Outlines mark the two yellow-up corners.</p>
+<p>An adjacent pair shares a row or column at the outside of the top face. A diagonal pair sits at opposite ends of a line through the centre. A <code>U</code> turn moves both corners together, so it can’t change adjacent into diagonal. This check narrows down the case; it does not by itself pick a solving sequence.</p>
+<p class="muted">Sources: <a href="https://jperm.net/algs/2look/oll">J Perm’s illustrated beginner OLL cases</a> · <a href="https://www.worldcubeassociation.org/regulations/#12a1">WCA face-turn notation</a></p>
+</section>
+<section aria-labelledby="drill">
+<h2 id="drill">Make and read both patterns</h2>
+<p>Use a solved physical or virtual cube. Keep yellow up and choose a front. The two sequences are the ones you already know: Sune is <code>R U R′ U R U2 R′</code>; Anti-Sune is <code>R U2 R′ U′ R U′ R′</code>.</p>
+<ol>
+<li>Do <strong>Sune → <code>U</code> → Anti-Sune</strong>. Look down before turning again. Yellow faces up at back-right and front-right: <strong>adjacent</strong>.</li>
+<li>Reset to solved. With the same hold, do <strong>Sune → <code>U2</code> → Anti-Sune</strong>. Yellow faces up at back-left and front-right: <strong>diagonal</strong>.</li>
+</ol>
+<p>Both setups leave the yellow cross and lower layers intact. These are practice setups, not instructions for solving either pattern.</p>
+</section>
+<section aria-labelledby="check">
+<h2 id="check">Quick check</h2>
+<noscript><p>Self-check: front-left and front-right are adjacent. Back-right and front-left are diagonal, and a U turn won’t change that.</p></noscript>
+<div id="quiz" hidden>
+<fieldset>
+<legend>1. Yellow faces up at front-left and front-right. What do you call it?</legend>
+<div class="choices">
+<button type="button" data-correct data-feedback="Right. The two corners share the front side.">Adjacent</button>
+<button type="button" data-feedback="Trace the line between the corners. It runs along the front side, not through the centre.">Diagonal</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset>
+<legend>2. Yellow faces up at back-right and front-left. You turn U once. What’s the pattern now?</legend>
+<div class="choices">
+<button type="button" data-feedback="Both corners move together. They can’t end up on the same side if they started opposite each other.">Adjacent</button>
+<button type="button" data-correct data-feedback="Right. The pair moves to the other diagonal; the corners are still opposite each other.">Diagonal</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+</div>
+</section>
+<p class="muted">If your cube doesn’t match either picture, ask me. Tell me which corners are yellow-up and whether the yellow cross is still there.</p>
+<p class="muted"><a href="../reference/GLOSSARY.html#two-yellow-up-corners">Glossary: Two Yellow-Up Corners</a> · <a href="0091-solve-the-anti-sune-case.html">Previous: Solve the Anti-Sune Case</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>
