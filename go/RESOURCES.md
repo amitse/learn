@@ -59,6 +59,9 @@
 - [Go: `json.Decoder.Decode`](https://pkg.go.dev/encoding/json#Decoder.Decode) and [`slog.JSONHandler`](https://pkg.go.dev/log/slog#JSONHandler)
   Use for: reading successive structured log records to test for a specific event without requiring an empty sink.
 
+- [Go: `context.WithCancel`](https://pkg.go.dev/context#WithCancel) and [MDN: `AbortController.abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort)
+  Use for: understanding why canceling a lookup child need not cancel the incoming request, and comparing independent cancellation state in TypeScript.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

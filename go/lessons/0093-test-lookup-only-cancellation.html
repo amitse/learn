@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 93 — Test Lookup-Only Cancellation</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #eef0f7; --muted: #c1c9db; --accent: #87e8d2; --line: #414c65; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 58rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 3rem; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1; letter-spacing: -.05em; max-width: 17ch; margin: .2em 0; }
+h2 { font-size: 1.25rem; margin: 0; } h3 { font-size: .9rem; margin: 0; }
+a, h3, .eyebrow, .correct { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .15em; font-size: .78rem; font-weight: 750; margin-top: 2rem; }
+.lead { max-width: 56ch; font-size: 1.16rem; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare div, pre { min-width: 0; border-radius: .5rem; background: var(--bg); padding: .8rem; }
+pre { overflow: auto; font-size: .86rem; line-height: 1.5; tab-size: 4; }
+.compare pre { padding: 0; margin: .45rem 0 0; }
+button { display: block; margin: .55rem 0; padding: .55rem .75rem; font: inherit; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+summary { cursor: pointer; font-weight: 700; } .feedback { min-height: 1.6em; margin-bottom: 0; } .incorrect { color: #ffc199; }
+@media (max-width: 44rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0093 · 7 minutes</p>
+<h1>Test Lookup-Only Cancellation</h1>
+<p class="lead">Your profile lookup stopped. The caller is still waiting. Test that the route sends its normal 502 JSON response instead of returning without writing it.</p>
+</header>
+<section aria-labelledby="rule">
+<h2 id="rule">Cancel the child, then assert what the caller gets</h2>
+<p><a href="0091-distinguish-request-cancellation-from-timeout.html">Lesson 91</a> distinguished the lookup error from the incoming request’s state. Now turn that distinction into a public response test: derive a child from <a href="https://pkg.go.dev/net/http#Request.Context"><code>r.Context()</code></a>, cancel <strong>only the child</strong> inside the stub, and return its wrapped error. <a href="https://pkg.go.dev/context#WithCancel"><code>WithCancel</code></a> propagates cancellation from parent to child, not from child to parent.</p>
+<div class="compare">
+<div><h3>TypeScript · separate abort controllers</h3><pre><code>const caller = new AbortController();
+const lookup = new AbortController();
+lookup.abort();
+// caller.signal.aborted === false</code></pre></div>
+<div><h3>Go · cancel a lookup child</h3><pre><code>child, stop := context.WithCancel(parent)
+stop()
+// child.Err() == context.Canceled
+// parent.Err() == nil (still active)</code></pre></div>
+</div>
+<p>The TS sketch shows separate cancellation state, not parent-to-child wiring (<a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort">MDN: <code>abort()</code></a>). In the Go handler, <a href="https://pkg.go.dev/errors#Is"><code>errors.Is(err, context.Canceled)</code></a> can recognize the wrapped <em>lookup</em> error, but cannot tell you whether the incoming context was canceled. For this route, an active caller plus a canceled lookup still gets <code>502</code> and <code>{"error":"profile service unavailable"}</code>. That’s the profile route’s policy, not a universal mapping for cancellation.</p>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>The lookup returns a wrapped <code>context.Canceled</code>. The incoming request’s <code>Err()</code> is <code>nil</code>. What should the test require?</p>
+<button type="button" data-feedback="The incoming request is still active. The lookup’s error is not proof of caller cancellation.">No response write</button>
+<button type="button" data-feedback="This is cancellation of the lookup, not expiration of its deadline.">504 with the timeout message</button>
+<button type="button" data-correct="true" data-feedback="The caller is still waiting, so the route returns its ordinary dependency-failure response.">502 with the stable JSON error</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>A refactor adds <code>errors.Is(err, context.Canceled)</code> to the early-return guard with <code>||</code>. Does the test still pass?</p>
+<button type="button" data-feedback="Matching the wrapped lookup error does not establish that the caller canceled.">Yes. Matching the wrapped error makes the guard more accurate.</button>
+<button type="button" data-correct="true" data-feedback="The new guard swallows the lookup-only case. The test won’t see the required 502.">No. The handler returns before writing the 502.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. 502 with the stable JSON error. 2. No; the broader guard skips the response.</p></noscript>
+<details><summary>Go drill: catch the overly broad guard</summary>
+<p>Save as <code>profile_lookup_cancel_test.go</code> and run <code>go test -v profile_lookup_cancel_test.go</code>. Then broaden the marked guard by adding <code>|| errors.Is(err, context.Canceled)</code>. Rerun: the test should report 200 instead of 502. That 200 is the recorder’s default, not evidence that the handler wrote a success response. Restore the guard and rerun.</p>
+<p>Read <a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result"><code>rec.Result()</code></a> after the handler returns. This fixture verifies status and decoded public JSON with no sleeps or sockets. It doesn’t retest logging or the retry loop.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func profileHandler(lookup func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		incoming := r.Context()
+		err := lookup(incoming)
+		if err == nil {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		// Broaden only this guard for the drill.
+		if incoming.Err() == context.Canceled {
+			return
+		}
+		status, message := http.StatusBadGateway, "profile service unavailable"
+		if errors.Is(err, context.DeadlineExceeded) {
+			status, message = http.StatusGatewayTimeout, "profile lookup timed out"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		// The recorder accepts writes; production code should handle write errors.
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+	}
+}
+
+func TestProfileLookupOnlyCancellation(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+	incoming, cancelIncoming := context.WithCancel(req.Context())
+	defer cancelIncoming()
+	req = req.WithContext(incoming)
+
+	handler := profileHandler(func(parent context.Context) error {
+		child, cancelLookup := context.WithCancel(parent)
+		cancelLookup()
+		return fmt.Errorf("lookup: %w", child.Err())
+	})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if err := incoming.Err(); err != nil {
+		t.Fatalf("test requires an active incoming request; got %v", err)
+	}
+
+	res := rec.Result()
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusBadGateway {
+		t.Fatalf("status = %d; want 502", res.StatusCode)
+	}
+	var got map[string]string
+	if err := json.NewDecoder(res.Body).Decode(&amp;got); err != nil {
+		t.Fatalf("decode error envelope: %v", err)
+	}
+	if len(got) != 1 || got["error"] != "profile service unavailable" {
+		t.Errorf("unexpected error envelope: %v", got)
+	}
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#lookup-only-cancellation">lookup-only cancellation</a>. Ask me to review how your handler gets its incoming context or help adapt the test to your route.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>
