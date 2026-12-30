@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0093 — Solve the Yellow-Corner T Case</title>
+<style>
+:root { color-scheme:dark; --bg:#0f1117; --surface:#1a1d27; --ink:#f4f3ef; --muted:#c3c8d5; --line:#525b74; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.4rem); line-height:1.06; letter-spacing:-.04em; margin:.3rem 0 .7rem; }
+h2 { font-size:1.22rem; margin:0 0 .45rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted,figcaption { color:var(--muted); }
+a,code { color:var(--gold); }
+a { text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+figure { margin:1rem 0; text-align:center; }
+.net { display:grid; grid-template-columns:repeat(3,2.1rem); width:max-content; gap:.22rem; margin:.5rem auto; font:750 .9rem/1 system-ui,sans-serif; }
+.net span { aspect-ratio:1; display:grid; place-items:center; background:#30374c; border-radius:.2rem; }
+.net .up { background:var(--gold); color:#241b00; }
+.net .side { border:1px solid var(--gold); color:var(--gold); }
+.moves { display:block; width:fit-content; padding:.4rem .65rem; background:var(--bg); border-radius:.4rem; font-size:1.16rem; }
+ol { margin:.5rem 0; padding-left:1.4rem; } li+li { margin-top:.48rem; }
+fieldset { border:0; border-top:1px solid var(--line); padding:.65rem 0 0; margin:1rem 0 0; min-width:0; }
+legend { padding:0 .25rem 0 0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { min-height:2.75rem; padding:.35rem .7rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--ink); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Rubik’s Cube · Lesson 0093 · 6 minutes</p>
+<h1>Solve the Yellow-Corner T Case</h1>
+<p class="muted">Last time you spotted adjacent yellow-up corners. Now finish the yellow face from one of those patterns.</p>
+</header>
+<section aria-labelledby="recognize">
+<h2 id="recognize">Two yellow-up corners on the right</h2>
+<p>Start with both lower layers solved and the yellow cross up. If exactly two yellow-up corners are adjacent, use top-layer turns to put them at <strong>back-right and front-right</strong>. Keep the front fixed and inspect the other two corners: in this case, yellow at <strong>front-left faces front</strong>, and yellow at <strong>back-left faces back</strong>.</p>
+<figure>
+<div class="net" role="img" aria-label="Top view with yellow up on the cross and both right corners. At back-left yellow faces back; at front-left yellow faces front.">
+<span class="side">↑</span><span class="up">Y</span><span class="up">Y</span>
+<span class="up">Y</span><span class="up">Y</span><span class="up">Y</span>
+<span class="side">↓</span><span class="up">Y</span><span class="up">Y</span>
+</div>
+<figcaption>Front is nearest you. Y means yellow faces up; arrows show which side each remaining yellow sticker faces.</figcaption>
+</figure>
+<p>If the left corners show yellow on the left face instead, stop: that’s a different case, even though the top looks the same.</p>
+</section>
+<section aria-labelledby="solve">
+<h2 id="solve">Do one sequence, then check</h2>
+<p>Once the hold matches, do <a href="https://jperm.net/algs/2look/oll">J Perm’s T sequence</a> without changing which face is front:</p>
+<p><code class="moves">r U R′ U′ r′ F R F′</code></p>
+<p><strong>Lowercase <code>r</code> is a wide right turn:</strong> turn the rightmost two layers together in the direction of <code>R</code>. <code>r′</code> is its reverse. Uppercase <code>R</code> turns only the outer right layer. Simulators may label <code>r</code> as <code>Rw</code> (<a href="https://www.worldcubeassociation.org/regulations/#12a2">WCA wide-turn notation</a>).</p>
+<p>Check for <strong>nine yellow stickers facing up</strong> and both lower layers still solved. The side colours in the top layer can still be out of place. That’s a separate step.</p>
+</section>
+<section aria-labelledby="drill">
+<h2 id="drill">Try it on a physical or virtual cube</h2>
+<ol>
+<li>From solved, hold yellow up and choose a front. Reuse Lesson 92’s adjacent setup: <code>R U R′ U R U2 R′</code>, then <code>U</code>, then <code>R U2 R′ U′ R U′ R′</code>.</li>
+<li>Check the two right corners from above and inspect the side-facing yellow stickers on the left. If they match the picture, do the T sequence once and check the result.</li>
+</ol>
+</section>
+<section aria-labelledby="check">
+<h2 id="check">Quick check</h2>
+<noscript><p>Self-check: the T case has front-facing yellow at front-left and back-facing yellow at back-left in the pictured hold. A wide right turn moves two layers.</p></noscript>
+<div id="quiz" hidden>
+<fieldset>
+<legend>1. Both right corners are yellow-up, but both left corners show yellow on the left face. Use the T sequence now?</legend>
+<div class="choices">
+<button type="button" data-feedback="The top matches, but the side stickers don’t. Check where yellow faces at front-left and back-left.">Yes</button>
+<button type="button" data-correct data-feedback="Right. This hold needs yellow facing front at front-left and back at back-left.">No</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset>
+<legend>2. Which layers move on the first turn, lowercase r?</legend>
+<div class="choices">
+<button type="button" data-correct data-feedback="Right. Move both layers together in the R direction.">Rightmost two layers</button>
+<button type="button" data-feedback="That’s uppercase R. Lowercase r also takes the neighbouring middle slice with it.">Outer right layer only</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+</div>
+</section>
+<p class="muted">If the result doesn’t match, ask me. Tell me which way the two left yellow stickers faced before the sequence and how you turned <code>r</code>.</p>
+<p class="muted"><a href="../reference/GLOSSARY.html#yellow-corner-t-case">Glossary: Yellow-Corner T Case</a> · <a href="0092-read-two-yellow-up-corners.html">Previous: Read Two Yellow-Up Corners</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>
