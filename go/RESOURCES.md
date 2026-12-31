@@ -62,6 +62,9 @@
 - [Go: `context.WithCancel`](https://pkg.go.dev/context#WithCancel) and [MDN: `AbortController.abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort)
   Use for: understanding why canceling a lookup child need not cancel the incoming request, and comparing independent cancellation state in TypeScript.
 
+- [Go: `http.ResponseWriter`](https://pkg.go.dev/net/http#ResponseWriter)
+  Use for: identifying which calls commit a status or write a response body when testing that a handler makes no write attempt.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

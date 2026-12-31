@@ -1358,6 +1358,11 @@
     <td>Abort the lookup controller while the caller signal remains active</td>
     <td>The lookup child from <a href="https://pkg.go.dev/context#WithCancel"><code>context.WithCancel</code></a> stops without canceling its parent. A wrapped <code>context.Canceled</code> from the lookup is not evidence that <code>r.Context()</code> was canceled. This profile route still returns its ordinary 502 JSON error to an active caller. See <a href="../lessons/0093-test-lookup-only-cancellation.html">Lesson 93</a>.</td>
   </tr>
+  <tr id="response-write-spy">
+    <td>response write spy</td>
+    <td>Spy on the response methods your handler uses to send data</td>
+    <td>A test writer that records attempts to commit a status or write a body. In Lesson 94, override <code>WriteHeader</code> and <code>Write</code> and forward both to a recorder. Assert no calls for a canceled incoming request; a recorder’s default status cannot prove that. See <a href="../lessons/0094-table-test-profile-failure-responses.html">Lesson 94</a>.</td>
+  </tr>
 </table>
 
 </body>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 94 — Table-Test Profile Failure Responses</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --text: #edf0f8; --muted: #bec6d9; --accent: #8be8d8; --line: #414a60; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+main { max-width: 58rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 3rem; }
+h1 { font-size: clamp(2.35rem, 7vw, 4.3rem); line-height: 1.03; letter-spacing: -.055em; margin: .2em 0; max-width: 17ch; }
+h2 { font-size: 1.25rem; margin: 0; } h3 { font-size: .93rem; margin: 0; }
+a, h3, .eyebrow, .correct { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .78rem; font-weight: 750; margin-top: 2rem; }
+.lead { max-width: 58ch; font-size: 1.16rem; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare div, pre { min-width: 0; border-radius: .5rem; background: var(--bg); padding: .8rem; }
+pre { overflow: auto; font-size: .86rem; line-height: 1.5; tab-size: 4; }
+.compare pre { padding: 0; margin: .45rem 0 0; }
+table { width: 100%; border-collapse: collapse; } th, td { padding: .55rem .35rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+button { display: block; margin: .55rem 0; padding: .55rem .75rem; font: inherit; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+summary { cursor: pointer; font-weight: 700; } .feedback { min-height: 1.6em; margin-bottom: 0; } .incorrect { color: #ffc199; }
+@media (max-width: 43rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0094 · 8 minutes</p>
+<h1>Table-Test Profile Failure Responses</h1>
+<p class="lead">Protect three outcomes with one test: a caller who’s still waiting gets JSON, but a canceled request gets no write. Put the request state and the lookup error in separate columns so a refactor can’t quietly confuse them.</p>
+</header>
+<section aria-labelledby="cases">
+<h2 id="cases">Change one input at a time</h2>
+<p>Start with the lookup timeout as your baseline. Keep the lookup error fixed and cancel the incoming request to test which check takes precedence. Then keep the caller active and switch to <a href="0093-test-lookup-only-cancellation.html">lookup-only cancellation</a> to test whether the handler confuses the two contexts.</p>
+<table aria-label="Profile route failure cases">
+<thead><tr><th scope="col">Incoming request</th><th scope="col">Lookup error wraps</th><th scope="col">Expected behavior</th></tr></thead>
+<tbody>
+<tr><td>Active</td><td>Deadline exceeded</td><td>504 · <code>profile lookup timed out</code></td></tr>
+<tr><td>Canceled</td><td>Deadline exceeded</td><td>No response write</td></tr>
+<tr><td>Active</td><td>Canceled</td><td>502 · <code>profile service unavailable</code></td></tr>
+</tbody>
+</table>
+<p>These are this route’s rules. <a href="https://pkg.go.dev/net/http#Request.Context"><code>r.Context()</code></a> tells you whether the incoming request was canceled; <a href="https://pkg.go.dev/errors#Is"><code>errors.Is</code></a> classifies the wrapped lookup error. A bare recorder’s <a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder"><code>Result()</code></a> can report 200 even if the handler never wrote. For the no-write row, spy on <code>WriteHeader</code> and <code>Write</code>, the two ways this handler sends a response.</p>
+<div class="compare">
+<div><h3>TypeScript · register one test per row</h3><pre><code>for (const c of cases) {
+  test(c.name, () =&gt; checkCase(c));
+}</code></pre></div>
+<div><h3>Go · run one named subtest per row</h3><pre><code>for _, tc := range cases {
+    t.Run(tc.name, func(t *testing.T) {
+        checkCase(t, tc)
+    })
+}</code></pre></div>
+</div>
+<p>Both sketches label failures by case. In Go, <a href="https://go.dev/blog/subtests"><code>t.Run</code> gives each case its own <code>*testing.T</code></a>, so one failing row won’t stop the rest of this table.</p>
+</section>
+<fieldset><legend><strong>Quick check 1</strong></legend>
+<p>Someone moves the inbound cancellation check below the branch that writes 504. Which case should fail?</p>
+<button type="button" data-feedback="The caller is active and 504 is correct in this row.">Active caller + lookup deadline</button>
+<button type="button" data-correct="true" data-feedback="The handler writes 504 before checking that the incoming request was canceled.">Canceled caller + lookup deadline</button>
+<button type="button" data-feedback="A lookup cancellation is not a lookup deadline. This row still goes to 502.">Active caller + canceled lookup</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset><legend><strong>Quick check 2</strong></legend>
+<p>What’s the right assertion for “no response write” in this fixture?</p>
+<button type="button" data-correct="true" data-feedback="The spy catches both explicit status writes and body writes that implicitly commit a status.">Neither WriteHeader nor Write was called</button>
+<button type="button" data-feedback="A handler can commit a status without writing a body.">The response body is empty</button>
+<button type="button" data-feedback="The recorder can report 200 by default, and a handler can explicitly write 200 as well.">The recorder reports status 200</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answers: 1. Canceled caller + lookup deadline. 2. Neither WriteHeader nor Write was called.</p></noscript>
+<details><summary>Go drill: make the canceled-caller row fail</summary>
+<p>Save the fixture as <code>profile_failure_test.go</code> and run <code>go test -v profile_failure_test.go</code>. Move the marked guard below the timeout branch, rerun, and check your prediction. Restore it and run once more. The stub supplies the lookup error directly: no timer, network, or retry loop.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func profileHandler(lookup func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		err := lookup(r.Context())
+		if err == nil {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		// For the drill, move this guard below the timeout branch.
+		if r.Context().Err() == context.Canceled {
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			writeError(w, http.StatusGatewayTimeout, "profile lookup timed out")
+			return
+		}
+		writeError(w, http.StatusBadGateway, "profile service unavailable")
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+}
+
+type writeSpy struct {
+	*httptest.ResponseRecorder
+	wrote bool
+}
+
+func (s *writeSpy) WriteHeader(status int) {
+	s.wrote = true
+	s.ResponseRecorder.WriteHeader(status)
+}
+
+func (s *writeSpy) Write(p []byte) (int, error) {
+	s.wrote = true
+	return s.ResponseRecorder.Write(p)
+}
+
+func TestProfileFailureResponses(t *testing.T) {
+	cases := []struct {
+		name         string
+		cancelCaller bool
+		lookupErr    error
+		wantWrite    bool
+		wantStatus   int
+		wantMessage  string
+	}{
+		{"active_caller_lookup_deadline", false, context.DeadlineExceeded, true,
+			http.StatusGatewayTimeout, "profile lookup timed out"},
+		{"canceled_caller_lookup_deadline", true, context.DeadlineExceeded, false, 0, ""},
+		{"active_caller_lookup_canceled", false, context.Canceled, true,
+			http.StatusBadGateway, "profile service unavailable"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/profile", nil)
+			incoming, cancel := context.WithCancel(req.Context())
+			defer cancel()
+			h := profileHandler(func(context.Context) error {
+				if tc.cancelCaller {
+					cancel()
+				}
+				return fmt.Errorf("lookup: %w", tc.lookupErr)
+			})
+			spy := &amp;writeSpy{ResponseRecorder: httptest.NewRecorder()}
+			h.ServeHTTP(spy, req.WithContext(incoming))
+			if spy.wrote != tc.wantWrite {
+				t.Fatalf("response write = %v; want %v", spy.wrote, tc.wantWrite)
+			}
+			if !tc.wantWrite {
+				return
+			}
+			res := spy.Result()
+			defer res.Body.Close()
+			if res.StatusCode != tc.wantStatus {
+				t.Fatalf("status = %d; want %d", res.StatusCode, tc.wantStatus)
+			}
+			var got map[string]string
+			if err := json.NewDecoder(res.Body).Decode(&amp;got); err != nil {
+				t.Fatalf("decode response: %v", err)
+			}
+			if len(got) != 1 || got["error"] != tc.wantMessage {
+				t.Errorf("error envelope = %v; want only error=%q", got, tc.wantMessage)
+			}
+		})
+	}
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#response-write-spy">response write spy</a>. Ask me why a recorder alone can’t tell you whether your handler attempted a write, or paste a failing row and we’ll trace it together.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>
