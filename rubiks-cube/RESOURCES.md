@@ -27,7 +27,7 @@
   Official reference for face turns, primes, and half-turns used in reproducible practice setups.
 
 - [J Perm — Beginner OLL case library](https://jperm.net/algs/2look/oll)
-  Diagrams show both top and side stickers. The first Antisune algorithm is `R U2 R′ U′ R U′ R′`; the T case uses `r U R′ U′ r′ F R F′`. Lowercase `r` is `Rw` in WCA notation.
+  Diagrams show both top and side stickers. Use the T and U diagrams to compare cases with the same top view: the remaining yellow stickers face opposite sides in T and the same side in U. The first Antisune algorithm is `R U2 R′ U′ R U′ R′`; the T case uses `r U R′ U′ r′ F R F′`. Lowercase `r` is `Rw` in WCA notation.
 
 ## Wisdom (Communities)
 

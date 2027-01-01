@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0094 — Tell the Yellow-Corner T and U Cases Apart</title>
+<style>
+:root { color-scheme:dark; --bg:#0f1117; --surface:#1a1d27; --ink:#f4f3ef; --muted:#c3c8d5; --line:#525b74; --gold:#ffdc74; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; }
+main { max-width:42rem; margin:auto; padding:2rem 1rem 3rem; }
+h1 { font-size:clamp(2rem,7vw,3.2rem); line-height:1.06; letter-spacing:-.04em; margin:.35rem 0 .8rem; }
+h2 { font-size:1.2rem; margin:0 0 .5rem; }
+p { margin:.55rem 0; }
+.kicker { color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font-weight:800; font-size:.76rem; }
+.muted,figcaption { color:var(--muted); }
+a,code { color:var(--gold); }
+a { text-underline-offset:.2em; }
+section { background:var(--surface); border:1px solid var(--line); border-radius:1rem; padding:1rem 1.2rem; margin:1rem 0; }
+.compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+figure { margin:0; padding:.6rem .2rem; border:1px solid var(--line); border-radius:.65rem; text-align:center; }
+figcaption { font-size:.87rem; }
+.net { display:grid; grid-template-columns:repeat(3,1.7rem); width:max-content; gap:.18rem; margin:.45rem auto; font:750 .9rem/1 system-ui,sans-serif; }
+.net span { aspect-ratio:1; display:grid; place-items:center; background:#30374c; border-radius:.2rem; }
+.net .up { background:var(--gold); color:#241b00; }
+.net .side { border:1px solid var(--gold); color:var(--gold); }
+.moves { display:block; margin:.5rem 0; padding:.5rem .65rem; background:var(--bg); border-radius:.45rem; }
+fieldset { border:0; border-top:1px solid var(--line); padding:.65rem 0 0; margin:1rem 0 0; min-width:0; }
+legend { padding:0 .25rem 0 0; font-weight:700; }
+.choices { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { min-height:2.75rem; padding:.35rem .7rem; background:#262e42; border:1px solid #8691ad; border-radius:.45rem; color:var(--ink); font:inherit; cursor:pointer; }
+button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.feedback { min-height:1.55em; }
+[data-state="correct"] { color:#b6efbf; } [data-state="retry"] { color:#ffc4a1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Rubik’s Cube · Lesson 0094 · 5 minutes</p>
+<h1>Tell the Yellow-Corner T and U Cases Apart</h1>
+<p class="muted">The top looks identical in both cases. Read two side stickers so you don’t run the T sequence on the wrong pattern.</p>
+</header>
+<section aria-labelledby="read">
+<h2 id="read">Put the yellow-up pair on the right</h2>
+<p>Start with both lower layers solved, the yellow cross up, and exactly two <em>adjacent</em> yellow-up corners. Keep the front fixed and use top-layer turns to put those corners at back-right and front-right. Then inspect the two remaining yellow stickers on the left-hand corners.</p>
+<div class="compare">
+<figure>
+<strong>T case</strong>
+<div class="net" role="img" aria-label="Yellow up on the cross and both right corners; yellow at back-left faces back and yellow at front-left faces front.">
+<span class="side">↑</span><span class="up">Y</span><span class="up">Y</span>
+<span class="up">Y</span><span class="up">Y</span><span class="up">Y</span>
+<span class="side">↓</span><span class="up">Y</span><span class="up">Y</span>
+</div>
+<figcaption>Yellow faces front and back.</figcaption>
+</figure>
+<figure>
+<strong>U case</strong>
+<div class="net" role="img" aria-label="Yellow up on the cross and both right corners; yellow at back-left and front-left faces left in both places.">
+<span class="side">←</span><span class="up">Y</span><span class="up">Y</span>
+<span class="up">Y</span><span class="up">Y</span><span class="up">Y</span>
+<span class="side">←</span><span class="up">Y</span><span class="up">Y</span>
+</div>
+<figcaption>Both yellow stickers face left.</figcaption>
+</figure>
+</div>
+<p class="muted">Front is nearest you. Y means yellow faces up; arrows show the side each other yellow sticker faces. Compare the T and U diagrams in <a href="https://jperm.net/algs/2look/oll">J Perm’s corner case library</a>; the pictures may use a different front. “U case” names a pattern; <code>U</code> on its own is a top-face turn.</p>
+</section>
+<section aria-labelledby="quiz-heading">
+<h2 id="quiz-heading">Make the call</h2>
+<noscript><p>Self-check: with the yellow-up pair on the right, both side yellows facing left means U; one facing front and one facing back means T.</p></noscript>
+<div id="quiz" hidden>
+<fieldset>
+<legend>1. Both right corners face yellow-up. Both left corners show yellow on the left face. Which case is it?</legend>
+<div class="choices">
+<button type="button" data-feedback="Look at the side stickers: T would show yellow on two opposite faces, not one face.">T case</button>
+<button type="button" data-correct data-feedback="Correct. Both side-facing yellows are on the same face. Don’t use the T sequence.">U case</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+<fieldset>
+<legend>2. Same top view, but the left corners show yellow on the front and back. Which case is it now?</legend>
+<div class="choices">
+<button type="button" data-correct data-feedback="Correct. With the pair on the right, front-facing and back-facing yellow is the T hold from Lesson 93.">T case</button>
+<button type="button" data-feedback="U has both side yellows on the same face. Front and back are opposite faces.">U case</button>
+</div>
+<p class="feedback" role="status"></p>
+</fieldset>
+</div>
+</section>
+<section aria-labelledby="drill-heading">
+<h2 id="drill-heading">Try the look-alike on a cube</h2>
+<p>On a physical or virtual cube, start solved with yellow up. Choose a front and keep it fixed through this setup:</p>
+<code class="moves">R U2 R D R′ U2 R D′ R2</code>
+<p>The yellow-up corners should now be at the back. Do one <code>U</code> to put them on the right. Predict which face shows both side yellows, then check it. Stop once you can name the case; the setup above creates the case and is <strong>not</strong> the solving sequence.</p>
+<p class="muted">Turn reference: <a href="https://www.worldcubeassociation.org/regulations/#12a">WCA notation</a>. <code>D</code> is clockwise as seen looking directly at the bottom face, not from above.</p>
+</section>
+<p class="muted">If your cube doesn’t match either picture, ask me. Tell me which corners are yellow-up and which way the other yellow stickers face.</p>
+<p><a href="../reference/GLOSSARY.html#yellow-corner-u-case">Glossary: U case</a> · <a href="0093-solve-the-yellow-corner-t-case.html">Previous: Solve the T Case</a></p>
+</main>
+<script>
+'use strict';
+const quiz = document.getElementById('quiz');
+for (const group of quiz.querySelectorAll('fieldset')) {
+  const output = group.querySelector('[role="status"]');
+  for (const button of group.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      output.dataset.state = button.hasAttribute('data-correct') ? 'correct' : 'retry';
+      output.textContent = button.dataset.feedback;
+    });
+  }
+}
+quiz.hidden = false;
+</script>
+</body>
+</html>
