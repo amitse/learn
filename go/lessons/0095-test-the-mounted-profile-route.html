@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go 0095 — Test the Mounted Profile Route</title>
+<style>
+:root { color-scheme: dark; --bg: #0f1117; --surface: #1a1d27; --ink: #eff1fa; --muted: #c1cadc; --accent: #8be8d8; --line: #414a60; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+main { max-width: 56rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3rem) 3rem; }
+h1 { font-size: clamp(2.35rem, 7vw, 4.3rem); line-height: 1.03; letter-spacing: -.055em; margin: .2em 0; max-width: 16ch; }
+h2 { font-size: 1.25rem; margin: 0; } h3 { font-size: .93rem; margin: 0; }
+a, h3, .eyebrow, .correct { color: var(--accent); } a { text-underline-offset: .18em; }
+.eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .78rem; font-weight: 750; margin-top: 2rem; }
+.lead { max-width: 58ch; font-size: 1.16rem; } .lead, footer { color: var(--muted); }
+section, fieldset, details { min-width: 0; margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface); }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.compare div, pre { min-width: 0; border-radius: .5rem; background: var(--bg); padding: .8rem; }
+pre { overflow: auto; font-size: .86rem; line-height: 1.5; tab-size: 4; }
+.compare pre { padding: 0; margin: .45rem 0 0; }
+button { display: block; margin: .55rem 0; padding: .55rem .75rem; font: inherit; text-align: left; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
+button:hover { border-color: var(--accent); } :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+summary { cursor: pointer; font-weight: 700; } .feedback { min-height: 1.6em; margin-bottom: 0; } .incorrect { color: #ffc199; }
+@media (max-width: 43rem) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body><main>
+<a href="../../index.html">← Learning library</a>
+<header>
+<p class="eyebrow">Go · Lesson 0095 · 7 minutes</p>
+<h1>Test the Mounted Profile Route</h1>
+<p class="lead">A handler can pass every unit test and still sit behind the wrong URL. Test one known outcome through the same router your Go server uses, without starting a listener.</p>
+</header>
+<section aria-labelledby="boundary">
+<h2 id="boundary">Keep the stub. Change the entry point.</h2>
+<p><a href="0094-table-test-profile-failure-responses.html">Lesson 94</a> called the profile handler directly to test its failure branches. Keep that table. Add one test that sends <code>GET /profiles/42</code> through the application’s router constructor. Assert that the lookup receives <code>42</code> and that its stubbed timeout still yields 504. Don’t recreate the route registration in the test: that would leave the real registration untested.</p>
+<p>In Go 1.22+, <a href="https://pkg.go.dev/net/http#ServeMux"><code>ServeMux</code></a> matches <code>GET /profiles/{id}</code> and makes the captured segment available through <a href="https://pkg.go.dev/net/http#Request.PathValue"><code>r.PathValue("id")</code></a>. <a href="https://pkg.go.dev/net/http/httptest#NewRequest"><code>httptest.NewRequest</code></a> builds the request; it doesn’t perform the match. Calling the mux’s <code>ServeHTTP</code> does.</p>
+<div class="compare">
+<div><h3>TypeScript · same idea in a Fetch-style app</h3><pre><code>const app = newApp(lookupStub);
+const request = new Request(
+  "http://example.test/profiles/42"
+);
+const response = await app.fetch(request);</code></pre></div>
+<div><h3>Go · standard library</h3><pre><code>app := newRouter(lookupStub)
+req := httptest.NewRequest(
+    http.MethodGet, "/profiles/42", nil)
+rec := httptest.NewRecorder()
+app.ServeHTTP(rec, req)</code></pre></div>
+</div>
+<p>Here the TypeScript <code>app.fetch</code> is an application entry point, not a network call to global <code>fetch</code>. Both examples send a request to the configured app instead of calling the route callback directly. See <a href="https://developer.mozilla.org/en-US/docs/Web/API/Request/Request">MDN’s <code>Request</code> constructor</a>.</p>
+</section>
+<fieldset><legend><strong>Predict the result</strong></legend>
+<p>Someone renames <code>{id}</code> to <code>{profileID}</code> in the route pattern but leaves <code>PathValue("id")</code> unchanged. What does your test catch?</p>
+<button type="button" data-feedback="The URL still matches the wildcard pattern. The problem comes after the match.">The router returns 404.</button>
+<button type="button" data-correct="true" data-feedback="The route matches and the stub still produces a 504, but it receives an empty ID. That’s why the ID assertion matters.">The lookup gets an empty ID even though the response is 504.</button>
+<button type="button" data-feedback="The wildcard name is the key passed to PathValue. Go won’t infer the new name from the URL.">Nothing changes because the URL still ends in /42.</button>
+<p class="feedback" role="status"></p>
+</fieldset>
+<noscript><p>Answer: The route still matches and returns 504, but the lookup gets an empty ID.</p></noscript>
+<details><summary>Go drill: make the route test fail</summary>
+<p>Save this as <code>profile_route_test.go</code> and run <code>go test -v profile_route_test.go</code> with Go 1.22 or later. Rename just the wildcard to <code>{profileID}</code> and rerun: the ID check should fail while the status still passes. Update the <code>PathValue</code> key to match and run once more. This fixture shows only the timeout branch and a fallback.</p>
+<pre><code id="go-fixture">package profile
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+// Use this same constructor for http.Server.Handler and for the test.
+func newRouter(lookup func(context.Context, string) error) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /profiles/{id}", func(w http.ResponseWriter, r *http.Request) {
+		err := lookup(r.Context(), r.PathValue("id"))
+		if errors.Is(err, context.DeadlineExceeded) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusGatewayTimeout)
+			_, _ = fmt.Fprintln(w, `{"error":"profile lookup timed out"}`)
+			return
+		}
+		http.Error(w, "unexpected result", http.StatusInternalServerError)
+	})
+	return mux
+}
+
+func TestMountedProfileTimeout(t *testing.T) {
+	var gotID string
+	app := newRouter(func(_ context.Context, id string) error {
+		gotID = id
+		return fmt.Errorf("lookup: %w", context.DeadlineExceeded)
+	})
+	req := httptest.NewRequest(http.MethodGet, "/profiles/42", nil)
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, req)
+
+	res := rec.Result()
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusGatewayTimeout {
+		t.Errorf("status = %d; want 504", res.StatusCode)
+	}
+	if gotID != "42" {
+		t.Errorf("lookup ID = %q; want 42", gotID)
+	}
+}</code></pre>
+</details>
+<footer><p>Quick reference: <a href="../reference/GLOSSARY.html#mounted-route-test">mounted route test</a>. Ask me why this test can catch a routing bug that a direct handler test misses, or paste your test output and we’ll trace it together.</p></footer>
+</main>
+<script>
+for (const button of document.querySelectorAll('button[data-feedback]')) {
+  button.addEventListener('click', () => {
+    const feedback = button.closest('fieldset').querySelector('.feedback');
+    const correct = button.dataset.correct === 'true';
+    feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+    feedback.textContent = `${correct ? 'Correct.' : 'Try again.'} ${button.dataset.feedback}`;
+  });
+}
+</script>
+</body>
+</html>

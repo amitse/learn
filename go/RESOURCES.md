@@ -65,6 +65,9 @@
 - [Go: `http.ResponseWriter`](https://pkg.go.dev/net/http#ResponseWriter)
   Use for: identifying which calls commit a status or write a response body when testing that a handler makes no write attempt.
 
+- [Go: `http.ServeMux`](https://pkg.go.dev/net/http#ServeMux) and [`Request.PathValue`](https://pkg.go.dev/net/http#Request.PathValue)
+  Use for: testing that the Go 1.22+ router matches a method and path and passes the named segment to the handler.
+
 ## Wisdom (Communities)
 
 - [r/golang](https://reddit.com/r/golang)

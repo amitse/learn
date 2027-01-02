@@ -1363,6 +1363,11 @@
     <td>Spy on the response methods your handler uses to send data</td>
     <td>A test writer that records attempts to commit a status or write a body. In Lesson 94, override <code>WriteHeader</code> and <code>Write</code> and forward both to a recorder. Assert no calls for a canceled incoming request; a recorder’s default status cannot prove that. See <a href="../lessons/0094-table-test-profile-failure-responses.html">Lesson 94</a>.</td>
   </tr>
+  <tr id="mounted-route-test">
+    <td>mounted route test</td>
+    <td>Dispatch a test request through the configured app instead of invoking the route callback</td>
+    <td>Use the same router constructor as the server with a stub for the external dependency. Pass a synthetic request and recorder to <a href="https://pkg.go.dev/net/http#ServeMux.ServeHTTP"><code>ServeMux.ServeHTTP</code></a>; no listener is needed. For a parameterized route, check the value the handler passes onward, not just its HTTP status. See <a href="../lessons/0095-test-the-mounted-profile-route.html">Lesson 95</a>.</td>
+  </tr>
 </table>
 
 </body>
